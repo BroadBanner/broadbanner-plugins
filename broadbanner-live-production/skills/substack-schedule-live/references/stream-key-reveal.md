@@ -29,16 +29,37 @@ sync, which hands the key to Restream as-is.
 
 ## Reveal and read (one call, bounded wait)
 
-Run this in the page with the credentials dialog open. It clicks Show/Reveal only when the
-value is masked, waits **at most 10 seconds** for the real value, and returns. It never loops
-longer and never clicks Copy.
+Run this in the page with the credentials dialog open. Set `EXPECTED_TITLE` to the show's title
+(the title you typed on Substack, or the scheduled-list row you clicked). The snippet reads the
+key **only from the dialog whose heading names that show** ("Set up "{title}" live"), clicks
+Show/Reveal only when the value is masked, waits **at most 10 seconds**, and returns. It never
+loops longer and never clicks Copy.
+
+**Why the title check (incident 2026-11-30):** a "Stream key and invites" dialog left open from
+the previous show was read for the next one, so Diogenes Club E35 was saved with Chronically
+Illing Out E56's key. Two shows with one key make the Restream channel sync delete one show's
+channel as a stale copy, so CIO went live-day with no Substack channel. A key read from any
+other show's dialog is refused (`wrong_dialog`), and two open dialogs are refused
+(`several_dialogs`).
 
 ```javascript
 (async () => {
+  const EXPECTED_TITLE = "…"; // the show's title, exactly as on Substack
+  const norm = s => (s || '').toLowerCase().replace(/[\u2018\u2019\u201c\u201d"']/g, '').replace(/\s+/g, ' ').trim();
   const masked = v => !v || /[•*●]/.test(v) || !/^[A-Za-z0-9_-]{16,128}$/.test(v.trim());
   const inputs = [...document.querySelectorAll('input[aria-label="Stream key" i]')];
-  const input = inputs[inputs.length - 1]; // the newest (top) dialog
-  if (!input) return JSON.stringify({ ok: false, reason: 'no_stream_key_field' });
+  if (inputs.length === 0) return JSON.stringify({ ok: false, reason: 'no_stream_key_field' });
+  if (inputs.length > 1) return JSON.stringify({ ok: false, reason: 'several_dialogs', count: inputs.length });
+  const input = inputs[0];
+  // The dialog that holds this input, and the show it names.
+  let dlg = input.closest('[role="dialog"]');
+  for (let e = input; !dlg && e && e !== document.body; e = e.parentElement) {
+    if (/set up\s*["\u201c]/i.test(e.textContent || '')) dlg = e;
+  }
+  const m = (dlg?.textContent || '').match(/set up\s*["\u201c](.+?),?["\u201d]\s*live/i);
+  const shown = m ? m[1].replace(/,$/, '') : null;
+  if (!shown) return JSON.stringify({ ok: false, reason: 'no_dialog_title' });
+  if (norm(shown) !== norm(EXPECTED_TITLE)) return JSON.stringify({ ok: false, reason: 'wrong_dialog', shown });
   const box = input.parentElement;
   const reveal = () => [...(box?.querySelectorAll('[aria-label], button, div, span') || [])]
     .find(e => e !== input && (/^(show|reveal) stream key$/i.test(e.getAttribute('aria-label') || '')
@@ -51,9 +72,27 @@ longer and never clicks Copy.
   }
   const v = input.value.trim();
   if (masked(v)) return JSON.stringify({ ok: false, reason: 'still_masked', length: v.length });
-  return JSON.stringify({ ok: true, key: v, tail: v.slice(-4) });
+  return JSON.stringify({ ok: true, key: v, tail: v.slice(-4), title: shown });
 })()
 ```
+
+On `wrong_dialog` or `several_dialogs`: an old dialog is still open. Reload the page (navigate to
+the same URL), open this show's dialog again and re-run the snippet once. If it still fails, treat
+it as "When the key stays masked" below. Never take the key from a dialog for another show.
+
+### Before writing: the key must be this show's alone
+
+Each Substack live has its own key. Before `set_show_schedule` with `restream_stream_key`, compare
+`tail` with the `restreamKeyTail` of every other show in this run's `list_schedulable_shows`
+result (and any show you already wrote this run). If another show already has the same last 4,
+**don't write the key**: handle it as "When the key stays masked" and report
+`Stream key: not saved, same key as {other show}; check both on Substack`.
+
+### After reading: close the dialog and check it closed
+
+Click the dialog's **Close** (or press Escape), then check that no `input[aria-label="Stream key"]`
+is left on the page. If one is, reload the page before the next show. Escape alone often leaves
+the dialog open.
 
 - **Chrome:** `javascript_tool` with the snippet.
 - **Claude built-in browser:** `await t.page.evaluate("eval(" + JSON.stringify(SNIPPET) + ")")`
@@ -89,10 +128,11 @@ in `substack_scheduling`, or a Step 2 pre-check match.
 1. Open `https://{publication_domain}/publish/live-videos/scheduled` (the pre-check page).
 2. Find the row whose title matches the show (case-insensitive) and click its **Stream key and
    invites** button. The dialog "Set up "{title}" live" opens on the same page.
-3. Run the snippet above. On `ok: true`, write
+3. Run the snippet above with `EXPECTED_TITLE` set to that row's title, and do the
+   "Before writing" check. On `ok: true`, write
    `set_show_schedule({ showId, schedule_state: "substack_scheduled", restream_stream_key: key })`
    (add `substack_livestream_url` only if you have it from this run; this dialog doesn't show it).
-4. Click **Close** and close the tab.
+4. Click **Close**, check the dialog closed (see "After reading"), and close the tab.
 5. Report `Stream key: ••••{tail} (recovered)`. If D1 has no `substackLivestreamUrl` for the
    show, add `Stream link: missing, copy it from the live's page on Substack`.
 

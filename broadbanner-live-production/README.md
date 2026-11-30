@@ -52,6 +52,8 @@ Substack masks a new live's stream key until you press **Show** / **Reveal** (20
 whose key stays masked keeps `substack_scheduling` and the next run recovers the key from
 Substack → Live video → Scheduled → Stream key and invites
 (`skills/substack-schedule-live/references/stream-key-reveal.md`).
+It reads the key only from the dialog titled for that show and won't save a key another show
+already has (0.7.2: a dialog left open once gave Diogenes Club CIO's key, 2026-11-30).
 
 ## Requirements
 

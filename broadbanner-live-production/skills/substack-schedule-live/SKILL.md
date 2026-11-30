@@ -420,7 +420,7 @@ Click the button. If `left_click` is blocked, ask the user to click it. Wait 3�
 
 After the stream key is generated, the co-host dialog transforms into a confirmation screen.
 
-> **The stream key is masked until you press Show / Reveal (Substack change, 2026-11).** The Stream key box holds a row of bullets (`••••…`) until its **Show** (or **Reveal**) control is clicked; only then does it hold the real key. Read and follow `references/stream-key-reveal.md` for this step: it reveals the key with one bounded call (≤10 s, no endless waiting), and **never saves a masked value** — if the key stays masked, the show keeps `substack_scheduling`, gets no `restream_stream_key`, and the next run recovers it. The same steps work in Chrome and in the Claude built-in browser.
+> **The stream key is masked until you press Show / Reveal (Substack change, 2026-11).** The Stream key box holds a row of bullets (`••••…`) until its **Show** (or **Reveal**) control is clicked; only then does it hold the real key. Read and follow `references/stream-key-reveal.md` for this step: it reveals the key with one bounded call (≤10 s, no endless waiting), reads the key only from the dialog titled for THIS show (an old dialog left open once gave one show another show's key, 2026-11-30), refuses a key another show already has, and **never saves a masked value** — if the key stays masked, the show keeps `substack_scheduling`, gets no `restream_stream_key`, and the next run recovers it. The same steps work in Chrome and in the Claude built-in browser.
 
 Use `read_page` to capture the link and Server URL — this is the **most reliable method** and does not depend on screenshots or JS:
 
