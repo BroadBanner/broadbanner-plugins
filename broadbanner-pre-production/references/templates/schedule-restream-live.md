@@ -10,12 +10,14 @@ You are running on a daily ~4:00am schedule on the operator's **local machine**,
 
 ## ⚠️ Local machine only — cannot run in the cloud
 
-This task drives **Restream Studio in a local Chrome browser** through the Claude-in-Chrome connection. It **cannot** run on a cloud/headless agent — schedule it on a machine where the single BroadBanner Chrome profile is open and logged in to Restream Studio (`app.restream.io`) at fire time. If no browser is connected, the skill stops and reports; nothing is scheduled.
+This task drives **Restream Studio in a browser on this computer**. Each Restream account is signed in in its own browser: Banner and Backbone Media's in the **Claude built-in browser**, every other account in **Chrome** (Claude in Chrome). The skill checks who is signed in to each account before it changes anything, and skips an account whose browser isn't available or is signed in to the wrong account (it never switches browsers or accounts). The computer must be awake and the Claude desktop app open at fire time.
+
+This task covers **every** Restream account in one run. To run each browser on its own schedule instead, install the lane tasks (`schedule-restream-chrome`, `schedule-restream-builtin`): they replace this task.
 
 ## Prerequisites
 
-- The **BroadBanner MCP connector** (`https://mcp.broadbanner.com/mcp`) connected, on a session authorized to schedule (brand-admin / super-admin today). The skill is **connector-only** — no `broadbanner.config.json`, no `.creds/gateway.token`, no `BROADBANNER_ENC_PASSPHRASE`, no mount.
-- The **single connected** BroadBanner Chrome profile logged in to Restream Studio. There is no profile routing — the skill uses whatever browser is connected. One Restream login covers **every workspace** on the account: the skill groups shows by workspace and switches between them in the Restream left sidebar within that single session.
+- The **BroadBanner MCP connector** (`https://mcp.broadbanner.com/mcp`) connected, on a session authorized to schedule (a host of the series with the Creator Workspace, or a brand/super admin). Connector-only: no config file, token or mount.
+- Each Restream account signed in to Restream Studio (`app.restream.io`) in its browser. One Restream login covers **every workspace** on that account: the skill groups shows by workspace and switches in the left sidebar.
 - The matching Substack channel must already exist in Restream — provisioned by the **Restream-Worker** channel-sync pass.
 
 ## What to do

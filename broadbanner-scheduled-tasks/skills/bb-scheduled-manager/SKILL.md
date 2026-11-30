@@ -245,6 +245,8 @@ full table.
 With a scoped request, add `--only "<what they named>"` (see **Writing team runs**). The
 collector then scaffolds and emits only matching specs; anything else in the spec folder is
 listed in `skipped[]` and left alone.
+Templates marked `optIn: true` (the Restream lane tasks, `--only "restream lanes"`) install
+only when named this way; see `references/spec-format.md`.
 
 Parse the JSON. **Confirm `projectBasename` is the project you intend to install
 into.** If it is not, stop (see the filing warning above). Surface any

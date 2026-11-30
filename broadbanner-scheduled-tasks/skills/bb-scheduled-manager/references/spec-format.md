@@ -17,6 +17,7 @@ runLocation: local                        # optional; any (default) | local — 
 desk: checking                            # optional; writing | checking | library — picked by --only
 personas: mo, bruce                       # optional; who runs it (ki, bucky, mo, bruce) — picked by --only
 replaces: article-check-nightly           # optional; the old spec name / task id prefix this one renames
+optIn: true                               # optional; scaffold only when --only names it (default false)
 ---
 ```
 
@@ -33,6 +34,11 @@ Rules:
 - `desk` and `personas` let a scoped request ("install the nightly runs for Mo") pick
   this spec: the collector's `--only` matches a desk, a persona, the id or the file name.
   A spec without them is picked only by id or file name.
+- `optIn: true` keeps a template out of a plain install: it is scaffolded only when
+  `--only` names it (its desk, id or file), then refreshed like any other spec. Until it is
+  in the project its `replaces` retires nothing, and once it is, a plain install never
+  scaffolds the spec it replaced again. Used by the Restream lane tasks
+  (`broadbanner-pre-production`, desk `restream`).
 - `replaces` renames a task: scaffolding this spec moves `<old>.md` to `retired/`, and
   the collector reports a migration so the skill deletes live tasks named `<old>-*` and
   creates this one. An old spec whose replacement is in the folder is never registered.

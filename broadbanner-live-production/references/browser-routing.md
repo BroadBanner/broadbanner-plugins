@@ -23,6 +23,11 @@ The second row is the interim rule until the connector returns `automation`.
 Group a run's items by account, then by workspace. Finish one browser's group before
 starting the other. Never mix accounts in one tab.
 
+A run can be **scoped to one lane** (`account: babm`, `account: sotsp`, `browser: builtin`,
+`browser: chrome`): it keeps only that lane's items and never opens the other browser. With
+nothing in its lane it exits before opening any browser. Use one scheduled task per lane when
+each browser should run on its own schedule (`broadbanner-pre-production` lane templates).
+
 If the browser an account needs isn't available: **attended** → stop and say which browser
 it needs. **Unattended** → skip that account's items with one line
 (`skipped: the Banner and Backbone Media Restream account runs in the Claude built-in browser`),

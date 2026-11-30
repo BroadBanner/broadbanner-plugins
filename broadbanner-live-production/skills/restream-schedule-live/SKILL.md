@@ -1,6 +1,6 @@
 ---
 name: restream-schedule-live
-description: "Schedule Restream Studio events from BroadBanner show data. Use when the user says 'schedule the restream events', 'schedule restream', or 'set up restream' for upcoming shows. Reads shows and writes scheduled-event state via the BroadBanner MCP connector's admin tools, and automates the Restream scheduling UI via browser to pair the correct Substack channel. Connector-only (OAuth); authorized for a creator who hosts the series (Creator Workspace) or a brand/super admin."
+description: "Schedule Restream Studio events from BroadBanner show data. Use when the user says 'schedule the restream events', 'schedule restream', 'schedule the BABM restream' or 'schedule the SOTSP restream' for upcoming shows; a run can be scoped to one Restream account or one browser lane. Reads shows and writes scheduled-event state via the BroadBanner MCP connector's admin tools, and automates the Restream scheduling UI via browser to pair the correct Substack channel. Connector-only (OAuth); authorized for a creator who hosts the series (Creator Workspace) or a brand/super admin."
 metadata:
   requiresTool: creator_workspace
 ---
@@ -10,6 +10,28 @@ metadata:
 Schedule upcoming podcast live streams as Restream events using show data served by the **BroadBanner MCP connector** (server `broadbanner`). This skill automates the Restream Studio event scheduling flow — finding the draft event by show title, updating the title and date/time, pairing the correct Substack streaming channel, and clicking Schedule. After scheduling, it writes the event state back to D1 via the `upsert_restream_event` connector tool.
 
 This skill authenticates **only through the MCP connector**, which the creator has authorized via OAuth — there is no token file, no config file, no mount, and no request signing. The connector's scheduling tools fail closed: a session that neither **hosts the series** (a creator with the Creator Workspace → `shows:self-write`) nor holds a **brand-admin/super-admin** role gets an authorization error. If a tool call fails that way, stop and report — there is no direct-API fallback to route around it.
+
+## Scope: one lane or every account
+
+A run takes an optional **scope**. With none, it covers every Restream account the caller
+can schedule, one browser at a time (`../../references/browser-routing.md` §1). With a scope
+it touches only that lane and leaves every other show alone (not scheduled, not reported as
+a failure, only counted in one line):
+
+| Scope (how people say it) | Covers |
+| --- | --- |
+| `account: <id>` — an id from `get_restream_workspaces` (`sotsp`, `babm`, …); "SOTSP restream", "SOTSP and TFL", "Sick of This Shit" → `sotsp`; "BABM restream", "Banner and Backbone" → `babm` | shows whose series sits in a workspace of that account (all its workspaces: `sotsp` = Sots **and** Time For Life, which also holds `babm-pv`) |
+| `browser: chrome` / `browser: builtin` — "the Chrome lane", "the built-in browser lane" | shows whose account routes to that browser |
+
+Scope by **account**, never by series prefix: "BABM restream" does not include `babm-pv`,
+because that series lives in the SOTSP account's Sots workspace and is scheduled with SOTSP
+in Chrome. When the user names a brand, say which account and workspaces that means in the
+Step 0 list.
+
+A scoped run with nothing to schedule or repair in its lane **exits before opening any
+browser** ("No {account} shows need Restream scheduling."). That is the common case for the
+BABM lane, and it is why the BABM lane can run on its own schedule without opening the
+built-in browser for nothing.
 
 ## Admin scheduling tools (MCP connector `broadbanner`)
 
@@ -284,7 +306,9 @@ Call `get_restream_workspaces` **once** for the whole run. For each eligible sho
 
 A show whose `seriesId` is in **no** workspace's `podIds` has `ws = null` — it lives at the account's top level (no sub-workspace to select). **Do not hardcode seriesId → workspace mappings** — the catalog is D1-managed and moves (e.g. `babm-pv` lives in the SOTSP account's `sots` workspace, not at a B&B top level).
 
-Also attach `ws.accountId` (the parent `accounts[i].id`): it picks the browser (`../../references/browser-routing.md` §1). Then **group the eligible shows by account, then by workspace** (key: `ws.accountId` + `ws.workspaceName`, or `__none__` for `ws = null`); run all of one browser's groups before the other's, preserving `scheduledStart` order inside each group. The browser pass (Steps 1.5–7) walks the groups one at a time, so the sidebar switches **once per workspace**, not once per show.
+Also attach `ws.accountId` (the parent `accounts[i].id`): it picks the browser (`../../references/browser-routing.md` §1). A show with `ws = null` has no account to route by: if the catalog has exactly one account, it belongs to that account; otherwise skip it and report `series {seriesId} is in no Restream workspace — assign it one in the series settings`.
+
+**Apply the run's scope now** (see "Scope" above): keep only the shows (to-schedule and repair candidates) whose `ws.accountId` matches the `account`, or whose account routes to the scoped `browser`. If nothing is left, report `No {account or lane} shows need Restream scheduling ({K} other show(s) left for their own lane).` and stop **without opening a browser**. Then **group the eligible shows by account, then by workspace** (key: `ws.accountId` + `ws.workspaceName`, or `__none__` for `ws = null`); run all of one browser's groups before the other's, preserving `scheduledStart` order inside each group. The browser pass (Steps 1.5–7) walks the groups one at a time, so the sidebar switches **once per workspace**, not once per show.
 
 Present the grouped list to the user for confirmation. **Display the machine-local time** (computed per the recipe in "Timezone handling" above) — that's what will actually be entered into the Restream modal. Surface the show-stored TZ wall-clock only when it differs from the machine TZ:
 
@@ -499,10 +523,10 @@ read_page: filter=interactive
 3. **Re-check once at the end of the run.** The Worker creates channels within seconds of a stream-key write and on a 5-minute cron, so the channel usually exists by then. Revisit each channel-pending show (Steps 1.5 → 5) and schedule it normally if the channel now appears.
 4. **Still missing → schedule a one-shot retry.** Call `mcp__scheduled-tasks__create_scheduled_task` once for the whole remaining list:
    ```
-   taskId:      "restream-schedule-retry-<YYYYMMDDHHmm of fireAt>"
+   taskId:      "restream-schedule-retry-<account or lane, if scoped>-<YYYYMMDDHHmm of fireAt>"
    description: "Retry Restream scheduling — Substack channel was pending"
    fireAt:      "<now + 15 minutes, ISO 8601 with local offset>"
-   prompt:      "Run the restream-schedule-live skill (pre-approved, no per-show confirmation). Schedule these shows whose Substack channel was pending on the previous run: <showTitle (show id)>, …"
+   prompt:      "Run the restream-schedule-live skill (pre-approved, no per-show confirmation), scope <the same scope as this run, or 'none'>. Schedule these shows whose Substack channel was pending on the previous run: <showTitle (show id)>, …"
    notifyOnCompletion: false
    ```
    A retry run repeats this at most **3** times per show. Pass a `retry N/3` marker in the prompt and stop scheduling further retries after the third. Then report the show as **channel still missing**: the stream key may never have been written to BroadBanner, or the workspace connection may be broken (check the Restream-Worker `/status`). Skip the retry if the show starts in under 10 minutes; report it instead.
@@ -603,7 +627,8 @@ tabs_close_mcp: tabId=<current_tab_id>
 After all shows are processed, present a summary:
 
 ```
-Restream events scheduled — times shown in {MACHINE_TZ_ABBR}:
+Restream events scheduled — times shown in {MACHINE_TZ_ABBR}
+Scope: {account / lane, or "all accounts"} · browser: {Chrome | Claude built-in browser} · left for other lanes: {K}
 
 Workspace "{ws.displayName}" ({ws.workspaceName}):
   1. {showTitle} — {LOCAL_DATE} at {LOCAL_TIME_12H} {MACHINE_TZ_ABBR}

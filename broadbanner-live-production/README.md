@@ -25,6 +25,13 @@ series you host, and publish clips to TikTok/YouTube/Facebook.
 per run, so clips go out at least an hour apart). Install it with `bb-scheduled-manager`
 and `--templates-dir` pointed at this plugin's `references/templates/`.
 
+**One lane at a time.** `restream-schedule-live` takes an optional scope: `account: sotsp`
+("SOTSP restream", covers Sots and Time For Life), `account: babm` ("BABM restream"), or
+`browser: chrome|builtin`. A scoped run touches only that lane and exits before opening a
+browser when none of its shows need scheduling. Scope is by Restream account, not series
+prefix (`babm-pv` is scheduled with SOTSP). The Pre-Production add-on ships one daily task
+per lane (`broadbanner-pre-production`, opt-in).
+
 ## Entitlement / authority
 
 - `substack-schedule-live` and `restream-schedule-live` are tagged

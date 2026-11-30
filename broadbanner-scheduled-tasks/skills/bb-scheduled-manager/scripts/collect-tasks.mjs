@@ -40,6 +40,8 @@
  *                     the list is its `desk`, one of its `personas`, its id, its file
  *                     name or the old name it `replaces`. Applies to scaffolding AND
  *                     to the emitted tasks; specs left out are listed in `skipped`.
+ *                     A template with `optIn: true` (the Restream lane tasks, desk
+ *                     `restream`) is scaffolded ONLY when --only names it.
  *
  *   Renamed tasks: a template's `replaces: <old-name>` frontmatter names the spec
  *   (and task id prefix `<old-name>-`) it supersedes. Scaffolding the new template
@@ -394,6 +396,12 @@ function scaffold(specDir, templatesDir, warnings, refresh = false, sel = null) 
     return { copied, refreshed, retired };
   }
   fs.mkdirSync(specDir, { recursive: true });
+  // Old names already replaced by a spec in this project: never scaffold them back
+  // (an opt-in replacement, e.g. the Restream lane tasks, stays in charge).
+  const replacedHere = new Set();
+  for (const f of fs.readdirSync(specDir)) {
+    if (f.endsWith(".md")) for (const old of listOf(readFrontmatter(path.join(specDir, f)).replaces)) replacedHere.add(old);
+  }
   for (const f of fs.readdirSync(templatesDir).sort()) {
     if (!f.endsWith(".md")) continue;
     const fm = readFrontmatter(path.join(templatesDir, f));
@@ -401,6 +409,9 @@ function scaffold(specDir, templatesDir, warnings, refresh = false, sel = null) 
     if (!selectionMatches(sel, specNames(fm, id, f))) continue; // --only: not asked for
     const dest = path.join(specDir, f);
     const exists = fs.existsSync(dest);
+    // optIn: true → installed only when --only names it (refreshed once it's here).
+    if (!sel && coerceBool(fm.optIn, false) && !exists) continue;
+    if (!exists && replacedHere.has(f.replace(/\.md$/, ""))) continue;
     // A renamed task: move the old spec aside so it can't register a duplicate.
     for (const old of listOf(fm.replaces)) {
       const oldSpec = path.join(specDir, `${old}.md`);
@@ -497,6 +508,8 @@ function main() {
     for (const f of fs.readdirSync(dir)) {
       if (!f.endsWith(".md")) continue;
       const fm = readFrontmatter(path.join(dir, f));
+      // An opt-in template replaces nothing until it is installed in the project.
+      if (dir === templatesDir && coerceBool(fm.optIn, false)) continue;
       const id = slugify(substitute(fm.id || f.replace(/\.md$/, ""), vars, [], f));
       for (const old of listOf(fm.replaces)) {
         if (!replacedBy.has(old)) replacedBy.set(old, { id, file: f, fm });
@@ -636,7 +649,7 @@ function main() {
       for (const s of sel) {
         if (!matchedSel.has(s.raw)) {
           warnings.push(
-            `--only: "${s.raw}" matched no spec here (desks: writing, checking, library; personas: ki, bucky, mo, bruce). Is it shipped by another plugin's templates?`,
+            `--only: "${s.raw}" matched no spec here (desks: writing, checking, library, restream; personas: ki, bucky, mo, bruce). Is it shipped by another plugin's templates?`,
           );
         }
       }

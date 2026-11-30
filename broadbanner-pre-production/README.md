@@ -28,16 +28,24 @@ the scheduler — it installs them through the shared **`broadbanner-scheduled-t
 engine by passing `--templates-dir <this plugin's templates>` to its collector, reusing
 all spec-resolution, cadence, `--refresh`, and prompt-regression-guard logic.
 
+**Restream lanes (opt-in).** `schedule-restream-chrome.md` and `schedule-restream-builtin.md`
+(`optIn: true`, desk `restream`) run `restream-schedule-live` once per browser on its own
+schedule: Chrome accounts at 4:00 (for BroadBanner, SOTSP's Sots + Time For Life workspaces),
+built-in browser accounts at 4:15 (Banner and Backbone Media). A plain install skips them;
+`--only "restream lanes"` installs both and retires the all-accounts `schedule-restream-live`
+task. A lane with nothing to schedule exits before opening a browser.
+
 ## Requirements
 
 - **Production+** with the **Pre-Production Assistant** add-on (`pre_production_assistant`).
   The skill preflights this and points you to the member portal if unmet.
 - The **`broadbanner-scheduled-tasks`** plugin installed (the engine this delegates to).
 - **Desktop Cowork on a local machine**, Cowork Home set to "run on your computer" (not
-  the beta cloud mode) — these are browser-automation tasks that drive local Chrome and
-  cannot run in the cloud.
+  the beta cloud mode) — these are browser-automation tasks that drive a browser on this
+  computer (Chrome, or the Claude built-in browser for Banner and Backbone Media's Restream
+  account) and cannot run in the cloud.
 - The **BroadBanner MCP connector** connected, on a session authorized to schedule.
-- The single BroadBanner Chrome profile logged into Substack (and Restream Studio).
+- Substack signed in in Chrome; each Restream account signed in in its browser.
 
 ## Related
 

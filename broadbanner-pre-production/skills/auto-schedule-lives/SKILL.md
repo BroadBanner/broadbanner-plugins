@@ -34,10 +34,11 @@ and the entitlement is absent, stop with the CTA below. If the context omits the
 
 ## ⚠️ Local machine only — cannot run in the cloud
 
-The scheduled tasks this installs drive **local Chrome** (Substack/Restream have no
-API). They **cannot run on a cloud/headless agent**. Two requirements: (1) install and
-run from **desktop Cowork on the machine** where the single BroadBanner Chrome profile
-stays logged in; (2) set **Cowork Home to run on your computer** (not the beta "run in
+The scheduled tasks this installs drive a **browser on this computer** (Substack/Restream
+have no API): Chrome for most accounts, the Claude built-in browser for Banner and
+Backbone Media's Restream account. They **cannot run on a cloud/headless agent**. Two
+requirements: (1) install and run from **desktop Cowork on the machine** where those
+browsers stay signed in; (2) set **Cowork Home to run on your computer** (not the beta "run in
 cloud" mode) so the tasks file as **"Runs on this computer."** See the
 `broadbanner-scheduled-tasks` `bb-scheduled-manager` skill for the full run-location detail.
 
@@ -48,8 +49,9 @@ cloud" mode) so the tasks file as **"Runs on this computer."** See the
   creator-scoped scheduling ships). Connector-only — no config, no gateway token.
 - The **`broadbanner-scheduled-tasks`** plugin installed (this skill delegates to its
   `bb-scheduled-manager` skill). If it isn't installed, tell the user to add it from the marketplace.
-- The single connected BroadBanner Chrome profile logged into Substack (and Restream
-  Studio, for the restream task).
+- Substack signed in in Chrome, and each Restream account signed in in its browser
+  (Banner and Backbone Media in the Claude built-in browser, other accounts in Chrome).
+  The Restream skill checks the signed-in account before it changes anything.
 
 ## Step 1 — Install the auto-scheduling tasks (delegate to the engine)
 
@@ -75,6 +77,19 @@ do **not** reimplement it here.
 If you prefer, you can just tell the user to run `/bb-scheduled-manager install` themselves after
 scaffolding these templates — but the point of this skill is to gate on the add-on and
 drive that install for them.
+
+### Restream lanes (one task per browser, opt-in)
+
+By default one `schedule-restream-live` task covers every Restream account, one browser
+after the other. When the user wants each browser on its own schedule ("schedule SOTSP
+and BABM Restream separately", "install the Restream lanes"), install the two lane tasks
+instead: re-run the collector with `--only "restream lanes"`. That scaffolds
+`schedule-restream-chrome` (Chrome accounts, 4:00) and `schedule-restream-builtin` (built-in
+browser accounts, 4:15) and retires the all-accounts task (it is in `migrations[]`: delete
+that live task as the engine's migration step says, so nothing schedules twice). Each lane
+runs `restream-schedule-live` scoped to its browser and exits without opening a browser when
+none of its shows need scheduling. A later plain install keeps the lanes. To go back, delete
+the lane specs and tasks and re-run a plain install.
 
 ## Step 2 — Confirm + report
 
