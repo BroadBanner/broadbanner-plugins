@@ -164,6 +164,10 @@ JSON.stringify({
 
 ## Capture stream credentials (Step 5)
 
+> The Stream key value here is bullets until Show/Reveal is pressed. Use the snippet in
+> `stream-key-reveal.md` for the key; use this one only for the link and Server URL, and never
+> treat a value containing `•` or `*` as a key.
+
 ```javascript
 const modal = document.querySelector('[role="dialog"]');
 const allInputs = modal?.querySelectorAll('input[type="text"], input[readonly], textarea');

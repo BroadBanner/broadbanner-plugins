@@ -25,7 +25,7 @@ All data access goes through these tools — there is no `curl`, no `API_BASE`, 
 
 ## Prerequisites
 
-- The user must be logged in to the correct Substack publication in Chrome before running.
+- The user must be logged in to the correct Substack publication in Chrome before running. (The stream key steps also work in the Claude built-in browser: `references/stream-key-reveal.md`.)
 - The BroadBanner MCP connector (server `broadbanner`) must be connected and the caller must be authorized to schedule these shows: either a **host of the series** (a creator with the Creator Workspace entitlement → `shows:self-write`) or a **brand-admin/super-admin**. The scheduling tools fail closed otherwise (you'll get an authorization error). No token file, config, or workspace mount is required.
 - D1 must contain shows with `hasLiveScheduled === "title_customized"` — surfaced by `list_schedulable_shows` in Step 0.
 
@@ -124,7 +124,17 @@ A single stale read must **not** abort the run. The cache bypass is honored inte
 
 Because the tool has no local file to leave behind, a failed or malformed read simply throws and is retried — the "stale leftover file" and false "reconcile-lag" abort classes from the old curl+temp-file design are impossible here. Only **persistent** staleness across all 5 attempts aborts the run — and the abort diagnostic (`_fetch.cfCacheStatus`) points at the real culprit (KV vs CF edge), never a phantom reconcile fault.
 
-After the freshness gate confirms the snapshot is current, filter the `shows` array for entries where `hasLiveScheduled === "title_customized"`. If none are found, report "No shows ready to schedule" and stop.
+After the freshness gate confirms the snapshot is current, filter the `shows` array for entries where `hasLiveScheduled === "title_customized"`. If none are found (and the recovery pass below finds nothing either), report "No shows ready to schedule" and stop.
+
+#### Recovery pass: shows a previous run left in `substack_scheduling`
+
+A run that stopped mid-show (for example while the stream key was still masked) leaves the show in `substack_scheduling`, which the `title_customized` read never returns. Also call `list_schedulable_shows({ states: ["substack_scheduling"] })` and keep the shows whose `scheduledStart` is in the future (same horizon filter). For each, run the Step 2 pre-check:
+
+- **Live found on Substack** and `hasRestreamKey` is false → recover the key from the scheduled list (`references/stream-key-reveal.md`, "Recovering the key"). Don't schedule it again.
+- **Live found** and `hasRestreamKey` is true → `set_show_schedule({ showId, schedule_state: "substack_scheduled" })`.
+- **No live found** → schedule it normally from Step 3 (the earlier run never created it).
+
+Unattended runs do this too; it only reads Substack and writes this show's own fields.
 
 #### Scheduling-horizon filter (default 7 days, overrideable)
 
@@ -241,7 +251,8 @@ read_page: filter=all
 
 #### 2c: Decide whether to proceed
 
-- **If a matching title is found:** This show is already scheduled on Substack. Call `set_show_schedule` to set `schedule_state = "substack_scheduled"` (do NOT include `substack_livestream_url` or `restream_stream_key` — we don't have fresh values from Substack, and the tool leaves omitted fields alone so existing values are preserved):
+- **If a matching title is found and the show has no saved key (`hasRestreamKey` false):** recover the key from this page's "Stream key and invites" dialog (`references/stream-key-reveal.md`, "Recovering the key"), which also sets `substack_scheduled`. Then move to the next show.
+- **If a matching title is found and `hasRestreamKey` is true:** This show is already scheduled on Substack. Call `set_show_schedule` to set `schedule_state = "substack_scheduled"` (do NOT include `substack_livestream_url` or `restream_stream_key` — we don't have fresh values from Substack, and the tool leaves omitted fields alone so existing values are preserved):
 
   ```
   set_show_schedule({ showId: <show.id>, schedule_state: "substack_scheduled" })
@@ -407,7 +418,11 @@ Click the button. If `left_click` is blocked, ask the user to click it. Wait 3�
 
 ### Step 6: Capture stream credentials
 
-After the stream key is generated, the co-host dialog transforms into a confirmation screen. Use `read_page` to capture the credentials — this is the **most reliable method** and does not depend on screenshots or JS:
+After the stream key is generated, the co-host dialog transforms into a confirmation screen.
+
+> **The stream key is masked until you press Show / Reveal (Substack change, 2026-11).** The Stream key box holds a row of bullets (`••••…`) until its **Show** (or **Reveal**) control is clicked; only then does it hold the real key. Read and follow `references/stream-key-reveal.md` for this step: it reveals the key with one bounded call (≤10 s, no endless waiting), and **never saves a masked value** — if the key stays masked, the show keeps `substack_scheduling`, gets no `restream_stream_key`, and the next run recovers it. The same steps work in Chrome and in the Claude built-in browser.
+
+Use `read_page` to capture the link and Server URL — this is the **most reliable method** and does not depend on screenshots or JS:
 
 ```
 read_page: ref_id=<cohost_dialog_ref>
@@ -418,11 +433,11 @@ The dialog will contain:
 - A heading confirming the show is scheduled (e.g., `"Show Title" is scheduled`)
 - **Link to stream** — a textbox with the public stream URL (e.g., `https://open.substack.com/live-stream/NNNNN`)
 - **Server URL** — a textbox with the RTMP URL (e.g., `rtmp://global-live.mux.com:5222/app`)
-- **Stream key** — a textbox with a UUID (e.g., `463bd00f-480a-7c4c-2063-ae6217b27e6c`)
+- **Stream key** — a textbox that shows bullets until revealed; after Show/Reveal it holds a UUID (e.g., `463bd00f-480a-7c4c-2063-ae6217b27e6c`). Take it from the reveal snippet, not from a `read_page` taken before the reveal.
 
 Identify each value by its label (`generic` elements with text "Link to stream", "Server URL", "Stream key") and the adjacent `textbox` element's value.
 
-Store the **Link to stream** as `substackLivestreamUrl` and the **Stream key** as `restreamKey` for the D1 write. The stream key is a secret: pass it only to `set_show_schedule`, never print it, write it to a file or put it in another tool call. Show it as `••••` + its last 4 characters (see `../../references/redaction.md`).
+Store the **Link to stream** as `substackLivestreamUrl` and the revealed **Stream key** (only when the snippet returned `ok: true`) as `restreamKey` for the D1 write. The stream key is a secret: pass it only to `set_show_schedule`, never print it, write it to a file or put it in another tool call. Show it as `••••` + its last 4 characters (see `../../references/redaction.md`).
 
 ### Step 7: Capture cohost invite links
 
@@ -510,7 +525,7 @@ D1 is the system of record for managed fields. This step has TWO parts — one c
 
 #### 8a: Write the show's managed fields
 
-Call `set_show_schedule` with only the fields that have new values:
+Call `set_show_schedule` with only the fields that have new values. If the stream key stayed masked, send only `substack_livestream_url` (no `schedule_state`, no `restream_stream_key`): see `references/stream-key-reveal.md`.
 
 ```
 set_show_schedule({
@@ -591,7 +606,7 @@ Substack live streams scheduled (D1 write confirmed via connector) — times sho
      Show-stored: {scheduledStartLocal} ({localTimeZone})
    }
    Stream link: {substackLivestreamUrl}
-   Stream key: ••••{last 4 of the captured key} (saved)
+   Stream key: ••••{last 4 of the captured key} (saved)   | or: not captured (Substack kept it masked); the next run recovers it
    schedule_state: substack_scheduled
    Co-host invites written:
      - {name}: {"invite link saved" | "already accepted (null)" | "skipped — not in API response"}

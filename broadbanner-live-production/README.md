@@ -47,6 +47,12 @@ Stream keys and co-host invite links are never printed: reports show `•••�
 connector's `list_schedulable_shows` returns `hasRestreamKey` / `restreamKeyTail` instead of the key.
 See `references/redaction.md`.
 
+Substack masks a new live's stream key until you press **Show** / **Reveal** (2026-11).
+`substack-schedule-live` reveals it with one bounded step and never saves a masked value; a show
+whose key stays masked keeps `substack_scheduling` and the next run recovers the key from
+Substack → Live video → Scheduled → Stream key and invites
+(`skills/substack-schedule-live/references/stream-key-reveal.md`).
+
 ## Requirements
 
 - The **BroadBanner MCP connector** (`mcp.broadbanner.com`) connected — the scheduling
