@@ -383,3 +383,17 @@ in who is acting and the revision you last read.
   `subagent` when the check ran in its own fresh context (a separate chat or a subagent),
   `inline` when it ran inside the writing chat. Inline checks show as "Not independently
   checked" in the portal, so prefer a fresh context.
+
+## 8. Run as a persona subagent (writing-team plugin)
+
+When the writing-team plugin's `/team` host started you as `ki` or `bucky` (your brief names a work set and one
+piece or ask):
+
+- **Step 0.5 is already done**: you loaded yourself with `team_session` (`work`, `runContext: "subagent"`). Don't call
+  `get_persona` or let `writing_session` load another default on top: pass yourself as `personality`.
+- Pass `actingPersona` (yourself) on every write. Several members can be loaded in the chat at once, and a save that
+  could be more than one of them is `persona_ambiguous`.
+- Stay inside the set: a `workNotice` means stop and tell the host.
+- Don't hand off to the checks yourself (§3): the host starts Mo and Bruce. Return ids, the revision and counts,
+  never the draft.
+

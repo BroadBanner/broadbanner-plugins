@@ -22,6 +22,10 @@ finding costs almost as much as a missed error.
   `news_save_content` call for that id appears earlier in this chat), STOP: "This chat
   wrote that piece, so it can't check it independently. Open a new chat and run
   `/fact-check` with the article link there." Do not check it anyway.
+- **As the `bruce` subagent** (the writing-team plugin's `/team` host started you with one piece id): your
+  context is already fresh, so the check above passes by itself. Load yourself with `team_session`
+  (`personalities: ["bruce"]`, the brief's `work`, `runContext: "subagent"`) instead of this skill's persona step,
+  check only the one piece in the brief, save with `runContext: "subagent"`, and return counts, never the findings' text.
 - **Never edit the piece.** Do not call `update_article`, `news_manage_content` edits or
   any write other than saving the check and resolving findings. Fixes belong to the writer
   or the human. You only file findings.
