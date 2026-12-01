@@ -158,7 +158,10 @@ still applies.
 
 ## Step 5 — Save
 
-`article_check_save({ articleId, kind: "editorial", revision, summary, model, findings, resolves, mode })`
+`article_check_save({ articleId, kind: "editorial", revision, summary, model, findings, resolves, mode, runContext })`
+
+- `runContext`: `subagent` in a fresh chat or as a subagent, `inline` inside the writing
+  chat (shown as "Not independently checked"). See `references/personality.md` §7.
 
 - `summary`: 2–4 sentences: the piece's point as you read it, the top two or three notes,
   and **one line of praise** naming what works, so the writer knows what to keep.

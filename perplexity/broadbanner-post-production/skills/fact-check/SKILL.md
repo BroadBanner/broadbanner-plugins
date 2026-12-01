@@ -239,7 +239,11 @@ counts toward the verdict). **Do not re-file** an open finding that still applie
 ## Step 5 — Save
 
 `article_check_save({ articleId, revision, summary, stats, model, findings, resolves, mode,
-personality, sourceRatings, ledger })`
+runContext, personality, sourceRatings, ledger })`
+
+- `runContext`: `subagent` when this check runs in its own fresh chat or as a subagent (the
+  normal case), `inline` when it ran inside the writing chat (shown as "Not independently
+  checked"). See `references/personality.md` §7.
 
 - `ledger` (series articles only, ≤ 30): the claims this check settled for the whole series.
   Use `verified` for a key claim confirmed against the primary record (`sourceUrl` required,

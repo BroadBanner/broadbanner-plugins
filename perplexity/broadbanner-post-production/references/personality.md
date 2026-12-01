@@ -341,3 +341,32 @@ never gets it.
   your arc?" is a `could` note at most, never a `must`.
 - Never change the profile from a writing run. Only `/self-profile` proposes changes, and
   only the member approves them.
+
+## 7. Persona rules on saves (who wrote it, from which revision)
+
+The connector and Data enforce these (Documentation `engineering/PERSONA-RULES-DESIGN.md`).
+You rarely pass anything yourself: with one Writing team member loaded, the connector fills
+in who is acting and the revision you last read.
+
+- **Who is acting.** Writing saves (`create_article`, `update_article`, `news_create_article`,
+  `news_save_content`, `news_manage_content` edit, `personality_memory` remember/forget,
+  `persona_lessons` learn) take `actingPersona` (`ki` · `bucky` · `mo` · `bruce`). Pass it
+  only when **more than one** member is loaded in this chat; leave it out for the member's own
+  edit. Name only a member that is loaded: otherwise the save may come back
+  `persona_not_loaded` (call `team_session` with that member, then save again).
+- **The author revises.** Only the persona that drafted a piece revises it and learns from
+  its findings. `409 not_author` means another persona owns it: hand the change to the
+  author (or tell the member), never re-save as someone else.
+- **Own memory only.** A persona writes only its own memory and lessons. `409 cross_persona`
+  means you named another persona's memory: stop, don't retry as them.
+- **Work from the newest text.** Every revise is checked against the revision it was based on
+  (`baseRevision` for articles, `baseVersion` for scripts; filled in from your last read).
+  `409 stale_base` means someone saved a newer version since you read it: read it again
+  (`get_article` / `news_get_content`) and redo your change on the newest text. Never merge
+  by hand and never paste your old copy over theirs.
+- **Anchor line.** A save made as a persona returns `anchor` (e.g. "Acting as Ki v3."). Keep
+  speaking as that persona; if it isn't the one you expected, tell the member in one line.
+- **How a check ran.** `article_check_save` and the script check save take `runContext`:
+  `subagent` when the check ran in its own fresh context (a separate chat or a subagent),
+  `inline` when it ran inside the writing chat. Inline checks show as "Not independently
+  checked" in the portal, so prefer a fresh context.
