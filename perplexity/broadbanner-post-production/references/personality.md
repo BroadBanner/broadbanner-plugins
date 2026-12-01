@@ -48,6 +48,19 @@ earlier, or a `writingTeam` block on a writing tool's result), don't load it aga
 what you have. If a writing tool's result carries a `writingTeam` block and you hadn't
 loaded anyone, that IS this run's persona: use it as slot 1 below.
 
+**Start status (`writing_session` → `boot`).** Show `boot.statusLine` once when it isn't null
+(a part that didn't load, lessons cut to the most specific, a newer core in The Room). If
+`boot.stopBeforeSave` is true, the persona failed to load while the add-on is on: retry
+`writing_session` once, or call `team_session` with the member; if it still won't load, tell
+the member in one line and **don't save** as that persona (unattended runs: skip this piece
+and report it). A part listed in `boot.missing` other than the persona: carry on without it
+and say so in the report.
+
+**Moved to another series, brand or prompt.** A writing tool's result may carry
+`writingTeam.reloaded`: a member you already loaded, resolved again for the scope you're now
+working in (its style, Roles and lessons differ by scope). Use those copies in place of the
+earlier ones and show `writingTeam.statusLine` once.
+
 **Only the member who was asked for.** Load exactly the member(s) the member asked for,
 never the project's lead or a partner on top (the lead only when no one is named, the whole
 roster only for "the team"). If a member is already loaded in this chat and may do this
