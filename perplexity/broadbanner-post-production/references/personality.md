@@ -386,7 +386,7 @@ in who is acting and the revision you last read.
 
 ## 8. Run as a persona subagent (writing-team plugin)
 
-When the writing-team plugin's `/team` host started you as `ki` or `bucky` (your brief names a work set and one
+When the writing-team plugin's `/team` host started you as `kilo` or `bucky` (your brief names a work set and one
 piece or ask):
 
 - **Step 0.5 is already done**: you loaded yourself with `team_session` (`work`, `runContext: "subagent"`). Don't call
