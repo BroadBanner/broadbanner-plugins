@@ -1,6 +1,6 @@
 ---
 name: editorial-check
-description: "Run an independent editorial review of an article draft in a FRESH chat: does the piece work? Use when the user says '/editorial-check', 'edit this draft', 'give me editor notes', 'editorial review', 'does this piece work', or pastes a portal article link for notes. Reads for the point, structure, fairness, proportion, clarity, voice and the reader; saves must/should/could notes anchored to verbatim text, each with a fix, to the portal. Never edits the piece or rules on facts. Run before /fact-check. Production+ add-on (post_production_distribution)."
+description: "Run an independent editorial review of an article draft or a BroadNews script and its blurbs, in a FRESH chat: does the piece work? Use when the user says '/editorial-check', 'edit this draft', 'edit this script', 'give me editor notes', 'editorial review', or pastes a portal article or News link for notes. Reads for the point, structure, fairness, proportion, clarity, voice and the reader (plus platform fit for blurbs); saves must/should/could notes anchored to verbatim text, each with a fix. Never edits the piece or rules on facts. Run before /fact-check. Production+ add-on."
 metadata:
   requiresTool: post_production_distribution
 ---
@@ -74,8 +74,9 @@ the same job.
 | The user wants… | Go to |
 | --- | --- |
 | Notes on an article (portal link, id or title) | **Article review** (Steps 1–6) |
+| Notes on a BroadNews script and its blurbs (News link, id or headline) | **Script mode**: `references/script-mode.md` |
 | "Review everything waiting" / the nightly task | **Queue mode**: `references/queue-mode.md` |
-| "What did the editor say?" / resolve a note | `article_checks { action: "list", articleId, kind: "editorial" }` / `"resolve"` |
+| "What did the editor say?" / resolve a note | `article_checks { action: "list", articleId, kind: "editorial" }` / `"resolve"` (scripts: `news_content_checks`) |
 | "Set up / remove the nightly checks" | `fact-check`'s **Nightly task** (`fact-check/references/other-modes.md`; one task runs both passes) |
 | A fact question ("is this right?") | Point them to `/fact-check` in a fresh chat |
 

@@ -1,6 +1,6 @@
 ---
 id: checking-desk-mo-bruce-check
-description: Checking desk (Mo, then Bruce), 6:00 nightly checks — Mo's editorial pass on drafts with a requested editorial check, then Bruce's independent fact-check (held while Mo's musts are open), with notes, findings and votes on research-lead disputes in the portal (nothing is edited or published).
+description: Checking desk (Mo, then Bruce), 6:00 nightly checks — Mo's editorial pass on drafts with a requested editorial check and on new BroadNews scripts, then Bruce's independent fact-check (held while Mo's musts are open), with notes, findings and votes on research-lead disputes in the portal (nothing is edited or published).
 desk: checking
 personas: mo, bruce
 replaces: article-check-nightly
@@ -27,7 +27,8 @@ Editorial notes rewrite text, so they run before the fact-check (order: editoria
 
 1. Call `article_checks { action: "queue", kind: "editorial", limit: 5 }`. **If the queue is empty, skip quietly** to Pass 2 ("No drafts awaiting an editorial check."). The nightly BroadNews prompt run requests this check on every draft it writes, so Mo always reads those first.
 2. For each article, one at a time, follow the `editorial-check` skill: load the personality (`get_persona { skill: "editorial-check", articleId }`, a silent skip without the add-on), build the pack (`article_check_pack { articleId, kind: "editorial" }`), read in the seven-lens order, and save (`article_check_save { kind: "editorial", … }`) with `mode: "requested"` and `runContext: "subagent"`. Every note needs a verbatim `articleQuote` and a fix; never rule on facts (file "Flag for fact-check" notes). On `bad_evidence`, recopy the quotes and retry once; on `stale_revision`, rebuild and re-check once. One article's failure never stops the others.
-3. **Mo votes** (see "Votes on disputes" below) once the editorial check is saved.
+3. **Scripts.** When the connector's `news_content_check_pack` takes `kind` (BroadNews on), Mo also reads pending scripts with no editorial check yet: `news_list_content { status: "pending", checks: true, limit: 25 }`, the items whose `checkSummary.editorial.state` is `none`, oldest first, **at most 10**. For each follow the `editorial-check` skill's Script mode (`news_content_check_pack { contentId, kind: "editorial" }` → `news_content_check_save { kind: "editorial", … }`, `mode: "scheduled"`, `runContext: "subagent"`). Skip quietly when the tool or the summary is missing.
+4. **Mo votes** (see "Votes on disputes" below) once the editorial check is saved.
 
 ### Pass 2 — Fact-check
 
@@ -48,7 +49,7 @@ Ki and Bucky's nightly research can leave **disputes** on the draft's research l
 
 ### Report
 
-Finish with a short summary: for each pass, one line per article (editorial: title, open musts, total notes; fact-check: title, verdict, blocker/major counts or "held for Ki"; votes cast), plus any left in either queue for the next run. When BroadNews is installed, use the format of the `broad-news` plugin's `references/morning-report.md` for drafts written from a lead, with "Ki changed: pending (7:00)" when Ki has work to do.
+Finish with a short summary: for each pass, one line per article (editorial: title or script headline, open musts, total notes; fact-check: title, verdict, blocker/major counts or "held for Ki"; votes cast), plus any left in either queue for the next run. When BroadNews is installed, use the format of the `broad-news` plugin's `references/morning-report.md` for drafts written from a lead, with "Ki changed: pending (7:00)" when Ki has work to do.
 
 ## Rules
 
