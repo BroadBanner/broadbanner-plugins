@@ -184,8 +184,9 @@ The profile page is not proof of who is signed in.
 Do all of this in **one `browser_batch` call** (built-in browser: one `browser_repl` script, see the driver table; reuse the Step 1.5 tab):
 
 1. `tabs_create_mcp` → record `tabId`
-2. `resize_window` to **1200×900** (wider viewports cause coordinate mismatches that dismiss the modal)
-3. `navigate` to `https://substack.com/@{SUBSTACK_HANDLE}`
+2. `navigate` to `https://substack.com/@{SUBSTACK_HANDLE}`
+
+Do **not** resize the window: leave the member's window at its size. Resize only after a failure that a narrower window fixes, then put it back at the end (routing §5).
 
 Wait 3 seconds. Verify the profile is visible. If a login prompt appears, stop and ask the user to log in manually (built-in browser: `browser.show()`, then they sign in in the Claude desktop app).
 
@@ -343,6 +344,8 @@ paths are retired.
 
 ### Step 7: Clean up and report
 
+If this run resized the window (routing §5), resize it back to `ORIGINAL_SIZE` first.
+
 Close every tab the skill opened: `tabs_context_mcp` → `tabs_close_mcp` for each tab in the
 MCP group. **Run this even if Step 6 failed** — once a tab is open, clean it up before
 reporting; never leave the browser tab behind.
@@ -372,7 +375,7 @@ Note on latency: typical ingest→posted is 1–15 minutes on Bluesky, with Thre
 
 - **Never retry the Post button.** If verification is ambiguous, check the profile before any retry.
 - **Anti-duplicate guard applies to ALL retries.** Before reopening the composer, re-entering text, or re-attempting Post, check the profile first.
-- **Modal disappearing unexpectedly** means the window was not resized to 1200×900 in Step 2.
+- **Modal disappearing unexpectedly** on a window wider than 1200px: resize once under routing §5, start the note again, and restore the window size at the end.
 - **`post_text` fails after a successful Substack post:** do NOT re-post on Substack. Report the queue failure separately — the note is already live on Substack.
 - **`post_text` must carry `substackPosted: true`** on the text path — without it, Substack is queued and the scheduled drain double-posts the note.
 - **Connector tools missing** (`get_creator_context` / `post_text` / `post_image`): the connector isn't connected. Stop and report (Step 0) — never fall back to `.creds/`, a cap-token, or the CLI.

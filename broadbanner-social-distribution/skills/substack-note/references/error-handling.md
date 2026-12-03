@@ -39,12 +39,12 @@ Detailed recovery procedures for each failure mode in the Substack note posting 
 
 **Symptom:** The dialog vanishes without the Post button being clicked.
 
-**Root cause:** Clicks are landing outside the modal due to viewport scaling. This happens when the browser window is wider than 1200px.
+**Root cause:** Clicks are landing outside the modal due to viewport scaling. This can happen when the browser window is wider than 1200px.
 
-**Recovery:**
-1. Verify the window was resized to 1200x900 in Step 2.
-2. If it wasn't, resize now and restart from Step 2.
-3. If it was resized, the page may have re-rendered at a different scale. Navigate again after resizing.
+**Recovery** (the window is never resized up front, see `../../../references/browser-routing.md` §5):
+1. Check `window.innerWidth`. If it is 1200 or less, the size isn't the cause: check the profile for the note (anti-duplicate guard), then retry with a fresh composer.
+2. If it is wider: record `window.outerWidth` / `outerHeight`, resize once to 1200×900, navigate again and restart from Step 2 (after the anti-duplicate check).
+3. At the end of the run, resize the window back to the recorded size and say so in the report.
 
 ## Page layout changed
 

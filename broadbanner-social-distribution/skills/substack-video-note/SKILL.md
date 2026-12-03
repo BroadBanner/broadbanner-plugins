@@ -129,15 +129,17 @@ ONLY when invoked interactively. When driven by `release-substack-clips`
 (the unattended scheduled flow), skip confirmation — that skill is the
 gating layer.
 
-### Step 2: Open the browser, resize, and capture baseline
+### Step 2: Open the browser and capture baseline
 
 Identical to `substack-note` Step 2:
 
 ```
-resize_window: width=1200, height=900
 navigate: https://substack.com/@{SUBSTACK_HANDLE}
 wait 3s
 ```
+
+Leave the window at its size. Resize only after a failure a narrower window fixes, and put
+it back at the end (routing §5).
 
 Use the browser the routing reference picks for `@{SUBSTACK_HANDLE}` (its driver
 table maps these Chrome steps to the built-in browser). Before the profile page, run the
@@ -256,6 +258,8 @@ On any failure set `platforms.substack` to:
 ```
 
 ### Step 9: Clean up and report
+
+If this run resized the window (routing §5), resize it back to `ORIGINAL_SIZE` first.
 
 Close all browser tabs opened by this skill and present a one-line summary:
 

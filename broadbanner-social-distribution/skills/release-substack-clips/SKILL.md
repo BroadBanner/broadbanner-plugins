@@ -109,8 +109,8 @@ Chrome). Its driver table maps every Chrome step below to the built-in browser.
    `OPENED_TABS` list** — do not hijack the user's current tab, and track every tab you
    open (including the per-clip
    verification tabs in Step 3c) so Step 4 closes exactly the skill's own tabs. Go to
-   `https://substack.com/home` and set the window to **1200×900** (if the environment can't
-   resize, confirm the viewport is at least 1200px wide).
+   `https://substack.com/home`. Leave the window at its size (routing §5): resize only after
+   a failure a narrower window fixes, record the size first and restore it in Step 4.
 3. **Run the signed-in check** (routing §3): the page must say it is signed in as
    `{substackHandle}`. The profile page is NOT proof (anyone can view it).
    - Not signed in, or a different handle → **clean up (Step 4) and stop** with the routing
@@ -131,7 +131,7 @@ identity/context/data come from the MCP tools above (not a tracker file or confi
 
 ### 3a. Open the composer and enter the note text
 
-1. On `https://substack.com/@{substackHandle}` (window 1200×900), capture the baseline (and the caption's copy count, `substack-composer.md` §4)
+1. On `https://substack.com/@{substackHandle}` capture the baseline (and the caption's copy count, `substack-composer.md` §4)
    top-note text.
 2. Click "What's on your mind?" in the notes body. Verify the `[role="dialog"]` modal +
    `.ProseMirror` editor opened.
@@ -221,6 +221,7 @@ run. Treat this as a `finally`: never `stop and report` without first running th
 
 Close the browser tabs the skill opened:
 
+0. If this run resized the window (routing §5), resize it back to `ORIGINAL_SIZE` first.
 1. `tabs_context_mcp` to enumerate the MCP tab group.
 2. `tabs_close_mcp` for **each** tab in that group (this catches the Step 2 composer working
    tab plus any Step 3c verification tab not yet closed). Closing the whole MCP group is safe
@@ -257,7 +258,7 @@ these clips are handled separately — this skill only touches Substack.
   in Step 2, reuse it across clips, and close every tab (`OPENED_TABS` + the MCP group) in
   Step 4. Never hijack the user's current tab.
 - **Never click Post more than once.** Verify against the profile before any retry.
-- **Window must be 1200×900** or the composer modal dismisses.
+- **Never resize the window by default.** Only after the composer modal dismisses on a window wider than 1200px, once, then restore it (routing §5).
 - **Empty queue is normal** — fast-exit without touching Substack.
 - **Fetch + inject, never download-to-disk.** No 10 MB cap, no native file picker, no
   `media:write` token. CORS (`Failed to fetch`) is the only external dependency and is

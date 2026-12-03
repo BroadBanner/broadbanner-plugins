@@ -74,7 +74,8 @@ click) are the same in both browsers.
 | Step in the skill | Claude in Chrome | Built-in browser (`browser_repl`) |
 | --- | --- | --- |
 | Open a working tab | `tabs_create_mcp`, record `tabId` | `let t = await browser.tabs.create(url)`, record `t.id` in `OPENED_TABS` |
-| Set the window to 1200×900 | `resize_window` | `await t.page.setViewportSize({ width: 1200, height: 900 })` |
+| Shrink the window (only under §5) | `resize_window` | `await t.page.setViewportSize({ width: 1200, height: 900 })` |
+| Put the window back (§5) | `resize_window` to the recorded size | `await t.page.setViewportSize(null)` |
 | Go to a page | `navigate` | `await t.page.goto(url)` |
 | Run an in-page snippet | `javascript_tool` with the snippet | `await t.page.evaluate("eval(" + JSON.stringify(SNIPPET) + ")")` (works for snippets that end in a bare expression and for async IIFEs) |
 | Read the page text | `get_page_text` | `await t.page.evaluate(() => document.body.innerText)` |
@@ -99,3 +100,23 @@ Built-in browser rules (more in `substack-composer.md` §8):
   desktop app's browser. Never type credentials.
 - The built-in browser's sign-ins are shared by every Claude desktop chat. Never sign out,
   never switch accounts, and close only the tabs this skill opened.
+
+## 5. Window size: leave it alone unless the page needs it
+
+The member's Chrome window is the one they are working in. A run never resizes it by
+default.
+
+- **Start at the current size.** Do not call `resize_window` (or `setViewportSize`) when the
+  run opens its tab. The composer steps (insert snippet, verify, Post click by script) work
+  at any width.
+- **Resize only after a real failure** that a narrower window fixes: the composer modal
+  closed on its own, a click by coordinates landed outside the modal, or the typed text
+  didn't reach the editor. Before resizing, check `window.innerWidth` with an in-page
+  snippet: if it is 1200 or less, the size isn't the problem, so don't resize (follow the
+  skill's error handling instead).
+- **Record, resize once, put it back.** Read `window.outerWidth` and `window.outerHeight`
+  first and keep them as `ORIGINAL_SIZE`, then resize to 1200×900 once for the run. In the
+  run's cleanup step (and on any stop after the resize) call `resize_window` with
+  `ORIGINAL_SIZE` (built-in browser: `setViewportSize(null)`). Say in the run report that the
+  window was resized and restored, and why.
+- Never resize more than once per run, and never on a step that already worked.

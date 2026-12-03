@@ -84,8 +84,8 @@ Chrome). Its driver table maps every Chrome step below to the built-in browser.
 2. Open a **dedicated working tab** in that browser and **record its id in a running
    `OPENED_TABS` list** — do not hijack the user's current tab, and track every tab you
    open so Step 4 closes exactly the skill's own tabs. Go to
-   `https://substack.com/home` and set the window to **1200×900** (if the environment can't
-   resize, confirm the viewport is at least 1200px wide).
+   `https://substack.com/home`. Leave the window at its size (routing §5): resize only after
+   a failure a narrower window fixes, record the size first and restore it in Step 4.
 3. **Run the signed-in check** (routing §3): the page must say it is signed in as
    `{substackHandle}`. The profile page is NOT proof (anyone can view it).
    - Not signed in, or a different handle → **clean up (Step 4) and stop** with the routing
@@ -107,7 +107,7 @@ Process posts **one at a time**. For each `{ id, text, imageUrl?, altText? }`:
 Reuse substack-note's TEXT NOTE path — see `../substack-note/SKILL.md` Steps 2–5b and
 `../substack-note/references/js-verification.md`. Load-bearing steps:
 
-1. On `https://substack.com/@{substackHandle}` (window 1200×900), capture the baseline
+1. On `https://substack.com/@{substackHandle}` capture the baseline
    top-note text.
 2. Click "What's on your mind?" in the notes body (not the nav bar). Verify the
    `[role="dialog"]` modal + `.ProseMirror` editor opened.
@@ -197,6 +197,7 @@ first running the sweep below.
 
 Close the browser tabs the skill opened:
 
+0. If this run resized the window (routing §5), resize it back to `ORIGINAL_SIZE` first.
 1. `tabs_context_mcp` to enumerate the MCP tab group.
 2. `tabs_close_mcp` for **each** tab in that group (this catches your `OPENED_TABS` working
    tab plus anything else the run spawned). Closing the whole MCP group is safe — these are
@@ -233,7 +234,7 @@ touches Substack.
   it (and any siblings) in Step 4. Track tabIds in `OPENED_TABS`; never hijack the user's
   current tab.
 - **Never click Post more than once.** Verify against the profile before any retry.
-- **Window must be 1200×900** or the composer modal dismisses.
+- **Never resize the window by default.** Only after the composer modal dismisses on a window wider than 1200px, once, then restore it (routing §5).
 - **Image posts: fetch + inject, never download-to-disk.** For a post with `imageUrl`, attach
   it in-page (Step 3a-image) BEFORE clicking Post, and wait for the `<img>` tile — not just an
   enabled Post button. CORS (`Failed to fetch`) is the only external dependency and is not
