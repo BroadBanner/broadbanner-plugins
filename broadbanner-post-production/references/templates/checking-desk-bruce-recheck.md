@@ -30,7 +30,7 @@ The connector with `article_check_pack` and `article_checks` (the post-productio
 
 ## Report
 
-One line per article: title, verdict, blocker/major counts, votes cast. If a vote decided a dispute (both votes now on one side), add: "Final word pending: tomorrow's Ki run collects it, or decide it yourself on The Room → News → Leads."
+One line per article: title, verdict, blocker/major counts, votes cast. If a vote decided a dispute (both votes now on one side), add: "Final word pending: tomorrow's Ki run collects it, or decide it yourself on The Room → Research → Leads."
 
 ## Rules
 

@@ -10,7 +10,7 @@ never rule on facts, never rate sources, every note anchored with a fix.
 
 ## Find the script
 
-The member gives an id, a News queue link (`/app/room/news?…`), or a headline. With a headline:
+The member gives an id, a Scripts link (`/app/room/writing?tab=scripts…`, or an older `/app/room/news?…` link), or a headline. With a headline:
 `news_list_content({ status: "pending" })` and match it (ask if several match). The id is `contentId`.
 
 ## Steps
@@ -36,7 +36,7 @@ The member gives an id, a News queue link (`/app/room/news?…`), or a headline.
    `stale_revision` → rebuild the pack). No `sourceRatings` and no `sourceFault`.
 6. **Report** as in Step 6, then the order: the writer (Bucky, or Ki when the member had Ki write it)
    fixes the musts with `news_manage_content` `edit`, then `/fact-check` the script in a fresh chat, then
-   the member approves. Notes and their state show in The Room → News on the item's **Editorial** tab.
+   the member approves. Notes and their state show in The Room → Writing → Scripts on the item's **Editorial** tab.
 
 List or resolve notes: `news_content_checks({ action: "list", contentId, kind: "editorial" })` /
 `news_content_checks({ action: "resolve", findingId, status, note })`.
