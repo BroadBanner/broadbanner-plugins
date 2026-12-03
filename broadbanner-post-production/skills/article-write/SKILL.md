@@ -58,6 +58,7 @@ Decide which mode the user wants before doing anything else:
 | A sourced news story / roundup with citations             | If the `broad-news` plugin's `news-article` skill is available (and `whoami` shows `available.broadNews`), hand off to it. Otherwise write it here as `form: "other"` and flag every factual claim for verification. |
 | A new opinion / essay / column / other piece              | Steps 1–8 below. |
 | Changes to a draft that already exists                    | **Revise mode**: `references/revise-mode.md`. |
+| Follow-up blurbs for a PUBLISHED article ("more blurbs", "sets 2–4", "keep it going this week") | **Follow-up sets**: `references/follow-up-sets.md`. |
 | "Make this series sound more X" / "our brand never says Y" | **Voice tuning**: `references/voice-and-rules.md`. |
 | "What have you learned about my writing?"                 | **Learned rules**: `references/voice-and-rules.md`. |
 
