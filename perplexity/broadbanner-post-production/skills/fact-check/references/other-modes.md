@@ -49,7 +49,8 @@ The fresh-chat rule is satisfied by construction: the scheduled task is its own 
 
 ## Nightly task
 
-The **checking desk's** runs, named for who runs them, install from the Bruce & Mo project:
+The **checking desk's** runs, named for who runs them, install from the Bruce & Mo project,
+or from a whole-team (Writing team) project, which holds both desks:
 
 - `checking-desk-mo-bruce-check` (6:00): Mo's editorial pass on drafts with a requested
   editorial check (`editorial-check` Queue mode), then this skill's Queue mode.
@@ -59,7 +60,9 @@ The **checking desk's** runs, named for who runs them, install from the Bruce & 
 No browser, so both can run in the cloud. Install only what the user named: "the checking
 desk", "Bruce" or "Bruce & Mo" → both; "Mo" → the 6:00 check; "nightly fact-checks" → both.
 The monthly library check is separate (`reference-library`). Writing desk runs (Ki,
-Bucky) install from the Ki & Bucky project with `news-prompt-run`.
+Bucky) install with `news-prompt-run` (Ki & Bucky project, or the whole-team project). These
+two runs are what checks the 4:00 drafts: without them nothing is edited, fact-checked or
+revised overnight.
 
 1. Resolve this plugin's templates directory: `references/templates/` at the plugin root
    (`../../references/templates` relative to this skill). Capture its absolute path as

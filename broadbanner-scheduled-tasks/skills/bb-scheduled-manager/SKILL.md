@@ -119,12 +119,22 @@ Ki", "…for Mo", "the checking desk", "Bruce & Mo"):
 3. **Project.** Writing desk runs file in the **Ki & Bucky** project, checking desk runs in
    the **Bruce & Mo** project (the roster in the project instructions says which one this
    is). If they ask for the other desk's runs here, tell them to run the install from that
-   project's chat instead and stop. No such projects (one project for everything) → install
-   here.
+   project's chat instead and stop. A **whole-team** project (the Writing team project:
+   all four on its roster, or no desk roster at all, i.e. one project for everything) holds
+   **both** desks: install either desk's runs here, and "the nightly runs", "the Writing
+   team" or "the team" there means all four runs.
 4. Run the collector with `--only` and `--templates-dir` (Step 2), e.g.
    `--templates-dir "$BN_TEMPLATES" --scaffold --only "writing"`. `tasks[]` then holds only
    the selected runs, `skipped[]` lists the specs left out, and `migrations[]` the renamed
-   ones (Step 3). Never install a run the user didn't ask for.
+   ones (Step 3). Never install a run the user didn't ask for (step 5 only reports what's
+   missing; it never installs it).
+5. **The chain needs both desks.** The 4:00 run only drafts; Mo, Bruce and Ki's revise come
+   from the other three runs. After any Writing team install, call `list_scheduled_tasks`
+   and check all four ids (`writing-desk-news-run`, `checking-desk-mo-bruce-check`,
+   `writing-desk-ki-revise`, `checking-desk-bruce-recheck`) are registered and enabled in
+   **some** project. If any is missing or paused, end the report with a line the user can't
+   miss: "Drafts won't be checked or revised overnight until `<missing ids>` are installed:
+   say 'install the nightly runs for the checking desk' in `<the project that holds it>`."
 
 Setting up the desk **project** itself (name, instructions, first chat) isn't this skill:
 the connector's `desk_setup` gives the member a printable setup kit, and the WebApp has the
