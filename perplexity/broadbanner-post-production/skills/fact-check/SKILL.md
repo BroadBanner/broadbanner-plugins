@@ -110,15 +110,15 @@ receives a writer's Role or Ki/Mo layers (ignore any that a writing context retu
 | "What did the check find?" / resolve a finding | `article_checks { action: "list" }` / `"resolve"` |
 
 Find the article id: a portal URL ends in `/articles/` (The Room's `/app/room/articles/` or the older `/app/articles/`) then the slug or id; otherwise
-`list_articles({ q: "<words from the title>" })` and match the title (ask if several match). `get_article({ slug })`
+`list_articles({ q: "<words from the title>" })` and match the title (ask if several match). `get_article({ slug, view: "summary" })`
 returns the id.
 
 ## Step 1 — Build the evidence pack
 
-Call `article_check_pack({ articleId })`; on a **re-check** (an earlier fact check exists)
-pass `delta: true` to get only the paragraphs changed since then, with their sources,
-quotes and figures. `pack.delta` lists what changed, and every open finding is still there.
-Ask for the full pack only when a change needs surrounding context.
+Call `article_check_pack({ articleId })`. On a **re-check** (an earlier fact check exists)
+it returns only the paragraphs changed since then, with their sources, quotes and figures;
+`pack.delta` lists what changed, and every open finding is still there (`pack.delta` null =
+first check, full pack). Pass `delta: false` only when a change needs surrounding context.
 **Multi-part series:** pass `articleIds` (2–5 parts) to get `{ packs[] }`. Read every part
 first, then save one check per article, putting a cross-part problem on each part it
 affects. If a pack returns `orderWarning` (Mo's editorial

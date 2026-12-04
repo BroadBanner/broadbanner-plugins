@@ -81,13 +81,13 @@ the same job.
 | A fact question ("is this right?") | Point them to `/fact-check` in a fresh chat |
 
 Find the article id: a portal URL ends in `/articles/` (The Room's `/app/room/articles/` or the older `/app/articles/`) then the slug or id; otherwise
-`list_articles({ q: "<words from the title>" })` and match the title (ask if several match). `get_article({ slug })`
+`list_articles({ q: "<words from the title>" })` and match the title (ask if several match). `get_article({ slug, view: "summary" })`
 returns the id.
 
 ## Step 1 — Build the editorial pack
 
-Call `article_check_pack({ articleId, kind: "editorial" })` (`delta: true` on a re-check:
-only paragraphs changed since your last pass; `articleIds` for 2–5 parts of a series, one
+Call `article_check_pack({ articleId, kind: "editorial" })` (a re-check returns
+only paragraphs changed since your last pass; `delta: false` for the whole piece; `articleIds` for 2–5 parts of a series, one
 save per part). Read all of it before
 judging:
 

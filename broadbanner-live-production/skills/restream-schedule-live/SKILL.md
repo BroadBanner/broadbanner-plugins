@@ -213,7 +213,7 @@ This skill is connector-only — there is no mount, no project to discover, no c
 { generatedAt, shows: [...], _fetch: { cfCacheStatus, age, cfRay } }
 ```
 
-Each call is served fresh — the Data-Worker KV cache and CF edge cache are bypassed server-side, so a successful call is authoritative. The per-show schema is unchanged (same field names, nested host/guest shape as the legacy local `wix-latest.json`). Skill logic downstream of this read step is unchanged.
+Each call is served fresh — the Data-Worker KV cache and CF edge cache are bypassed server-side, so a successful call is authoritative. Field names and the nested host/guest shape are unchanged. The reply is the slim view: shows that started more than 2 days ago are left out (counted in `_fetch.olderOmitted`), and each show carries only the fields this skill reads. For a backfill of older shows pass `sinceDays`; pass `view: "full"` only if a field you need is missing.
 
 **Verify the snapshot is actually fresh — retry, then abort.** Check the top-level `generatedAt`. Because the origin stamps `generatedAt` at build time (`new Date()` in `build.ts`), a fresh rebuild is **always** ~0s old — so an age older than ~10 minutes means the read didn't reach a live origin: either the Data-Worker KV cache or the CF edge cache served a stale blob. An old `generatedAt` is **never** "D1 reconcile lag" — a live rebuild reads current D1 and re-stamps `generatedAt`.
 

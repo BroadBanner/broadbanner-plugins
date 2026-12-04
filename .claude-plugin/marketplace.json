@@ -9,18 +9,9 @@
   },
   "plugins": [
     {
-      "name": "broadbanner-episode-pipeline",
-      "source": "./broadbanner-episode-pipeline",
-      "version": "0.6.4",
-      "description": "End-to-end episode processing for Banner and Backbone Media. Orchestrates section selection, transcript download, transcript correction, episode review generation, and Pages publishing from a single Substack post URL.",
-      "author": {
-        "name": "Banner and Backbone Media"
-      }
-    },
-    {
       "name": "broadbanner-live-production",
       "source": "./broadbanner-live-production",
-      "version": "0.7.2",
+      "version": "0.7.3",
       "description": "Creator+ live-production automation for BroadBanner creators. Schedule Substack and Restream live streams for the series you host, and publish clips to TikTok, YouTube, and Facebook via the Restream clips UI. Maps to the creator_workspace entitlement (Creator+). Banner and Backbone Media's Restream account runs in the Claude built-in browser, other accounts in Chrome, with a signed-in check first.",
       "author": {
         "name": "Banner and Backbone Media"
@@ -29,7 +20,7 @@
     {
       "name": "broadbanner-post-production",
       "source": "./broadbanner-post-production",
-      "version": "0.32.1",
+      "version": "0.32.2",
       "description": "Production+ post-production for BroadBanner creators (post_production_distribution add-on). Turn a finished Substack live draft into a review: file its section, store and correct the transcript against the live roster, and generate the review in the brand/series voice. article-write drafts opinion pieces and essays; editorial-check (editor notes) and fact-check run independent second-agent checks of any draft. Everything lands as an editable portal DRAFT via the BroadBanner MCP connector.",
       "author": {
         "name": "Banner and Backbone Media"
