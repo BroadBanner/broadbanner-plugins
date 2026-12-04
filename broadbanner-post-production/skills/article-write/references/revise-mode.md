@@ -34,12 +34,14 @@ When the user asks to "address the fact-check" (or a draft has an open check):
 2. Fix each one in the text, using the finding's evidence; never add a new fact without a
    source. If you disagree with a finding, leave the text and tell the user why; they can
    dismiss it with a note in the portal.
-3. **Fix the attached social copy too.** `get_article` returns `socialCopy` (the
-   Substack / Bluesky / Threads blurbs). The blurbs were written from the original draft,
-   so a corrected claim often survives there. For each fix, check every blurb. If the
+3. **The attached social copy is Bucky's.** `get_article` returns `socialCopy` (the
+   Substack / Bluesky / Threads blurbs), written from the original draft, so a corrected claim
+   often survives there. With the Writing team on, Ki doesn't send `socialCopy`: the fix flags
+   the blurbs out of date (`refreshLinked.socialCopyStale`) and the refresh pass (step 8) has
+   Bucky fix them, as Bucky. Without the add-on, check every blurb for each fix and, if the
    wording is affected, send the **full** corrected object in the same `update_article`
    (`socialCopy`), keeping every platform key and its shape (a string, or `{ text }`). Never
-   tell the user to fix social copy in the editor when you can do it here. The article's
+   tell the user to fix social copy in the editor when it can be done here. The article's
    **scripts** get the same pass afterwards from `refreshLinked` (step 8).
 4. Fix **every** open finding in **one** revision: one `update_article` with
    `resolves: [{ findingId, note }]` for every finding it fixes (they're marked fixed against

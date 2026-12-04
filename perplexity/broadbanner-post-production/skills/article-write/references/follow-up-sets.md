@@ -1,9 +1,14 @@
 # Follow-up blurb sets (published articles)
 
 Set 1 is the article's own social copy (`socialCopy`), which goes out with it. After the
-article is **published**, Ki may write up to three more sets (2–4) with the connector's
+article is **published**, up to three more sets (2–4) can be written with the connector's
 `article_blurb_sets` tool, so the piece keeps reaching people over the next days. Each set
 quotes ONE passage of the published text and makes ONE point.
+
+**Bucky writes the blurbs** (Nick, 2026-12-04). With the Writing team on, load Bucky first
+(`team_session { personalities: ["bucky"] }`, or `personality: "bucky"` on `writing_session`) and
+write every set as Bucky. Ki writes them only when the member asks for Ki. Without the add-on, write
+them in the skill's own voice.
 
 ## Write
 

@@ -36,9 +36,11 @@ the WebApp.
    your report ("went out before revision 4") and offer a correction post. Draft one only if the
    member asks, and never post it yourself.
 
-Who writes: the article's blurbs are Ki's. Scripts are Bucky's. In a chat where only Ki is loaded and
-the add-on is on, load Bucky for the script rewrites with `team_session { personalities: ["bucky"] }`.
-Without the add-on, do the pass in the skill's own voice.
+Who writes: Bucky writes the blurbs and the scripts (Nick, 2026-12-04), including the article's own
+blurbs. In a chat where only Ki is loaded and the add-on is on, load Bucky for the whole refresh pass
+with `team_session { personalities: ["bucky"] }` and pass `actingPersona: "bucky"` on the blurb and
+script writes. Ki rewrites blurbs only when the member asks for Ki. Without the add-on, do the pass in
+the skill's own voice.
 
 ## Report
 
