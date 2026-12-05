@@ -151,7 +151,12 @@ judging:
 Sources cited by an article now keep their text, and older expired ones are re-fetched
 nightly, so `textExpired` should be rare. If a cited source has `textExpired: true`, re-capture it (`news_capture_stories` with its
 URL) when the broad-news tools are available; otherwise treat the claims resting on it
-as unverifiable (a `major` finding unless corroborated elsewhere).
+as unverifiable (a `major` finding unless corroborated elsewhere). If the re-capture answers
+`blocked` and a person is in the chat, save it from the browser
+(`../../references/browser-page-capture.md`). A source with `capture` set in the pack (its warning says
+it was saved from the member's or the author's browser, or confirmed only by a second member's
+save) is not confirmed by the official site: check the live page for any claim that rests on it
+alone before marking it verified.
 
 ## Step 2 — Run the six passes
 
