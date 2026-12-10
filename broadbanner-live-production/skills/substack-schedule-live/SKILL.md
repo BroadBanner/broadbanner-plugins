@@ -433,7 +433,7 @@ The dialog will contain:
 - A heading confirming the show is scheduled (e.g., `"Show Title" is scheduled`)
 - **Link to stream** — a textbox with the public stream URL (e.g., `https://open.substack.com/live-stream/NNNNN`)
 - **Server URL** — a textbox with the RTMP URL (e.g., `rtmp://global-live.mux.com:5222/app`)
-- **Stream key** — a textbox that shows bullets until revealed; after Show/Reveal it holds a UUID (e.g., `463bd00f-480a-7c4c-2063-ae6217b27e6c`). Take it from the reveal snippet, not from a `read_page` taken before the reveal.
+- **Stream key** — a textbox that shows bullets until revealed; after Show/Reveal it holds a UUID (e.g., `00000000-0000-4000-8000-000000000000`). Take it from the reveal snippet, not from a `read_page` taken before the reveal.
 
 Identify each value by its label (`generic` elements with text "Link to stream", "Server URL", "Stream key") and the adjacent `textbox` element's value.
 
