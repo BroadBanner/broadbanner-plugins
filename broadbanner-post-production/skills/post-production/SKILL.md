@@ -69,7 +69,10 @@ https://app.broadbanner.com/pricing/membership. Nothing was generated or publish
    - **Exactly one match** → call `get_show_roster({ seriesId })` **once**, for that series.
      Capture `{ seriesId, seriesTitle, showId, brandId, primaryHost, hosts, guests,
      effectiveArticleConfig }` from its `roster` and carry all of it forward. This is the
-     single source of truth for the rest of the run.
+     single source of truth for the rest of the run. It answers only for a series the member
+     hosts: on any "not found" answer from it **stop** with one line,
+     "You don't host this series, so I can't read its roster. Nothing was generated." Never
+     retry with another id.
    - **No match** → **stop.** List the candidate series titles and ask the operator to
      re-type the series name (or fix the spelling):
      ```

@@ -75,7 +75,8 @@ From `roster` extract, as `{ id, name, displayName }` objects:
 Build a **roster name set** = the `name` (and `displayName`, if different) of every person
 in `primaryHost` + `hosts` + `guests`. These are the ground-truth spellings for this
 episode. If `get_show_roster` returns an authorization error, stop — the session isn't
-entitled (there's no local fallback roster). If it returns an empty roster (no hosts/guests
+entitled (there's no local fallback roster). If it says the show or series wasn't found, the
+member doesn't host it: stop with "You don't host this show, so I can't read its roster." If it returns an empty roster (no hosts/guests
 recorded), fall back to dictionary-only correction and flag it in the report.
 
 ### Phase 1: Deterministic corrections (script) — roster-merged

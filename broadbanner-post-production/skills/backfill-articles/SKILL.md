@@ -42,7 +42,8 @@ into Substack in that browser so paywalled posts are readable.
 
 Call `writing_session({ skill: "backfill-articles", include: ["scopes"] })` once → `scopes`
 (`series[]` with titles, `brands[]`, `defaultBrandId`). (Older connector: fall back to
-`get_creator_context` + `get_show_roster` per `pods` id.)
+`get_creator_context` + `get_show_roster` per `pods` id; a "not found" from it means the
+member doesn't host that series: skip it, never retry.)
 
 - **A `seriesName` was given:** match it case-insensitively against `scopes.series[].title`.
   On a match, capture its `id` as `seriesId`. Ambiguous / no match → list the candidate
