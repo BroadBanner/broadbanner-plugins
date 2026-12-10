@@ -307,7 +307,7 @@ one-line count of minors/nits. Link the article
 ## Step 7 — Learn (Bruce)
 
 Only after Step 5 and the report, and only with Bruce loaded: drain **his** lesson inbox
-(`personas.bruce`: his own fact findings that were later dismissed) per
+(`persona_lessons` inbox with `personality: "bruce"`: his own fact findings that were later dismissed) per
 `../../references/personality.md` §5. Never read it before or during the check. Add the
 one "Bruce learned …" line to the report or run summary.
 

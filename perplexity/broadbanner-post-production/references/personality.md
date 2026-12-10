@@ -293,12 +293,14 @@ Skip silently when the connector has no `persona_lessons` tool, the call errors,
 persona isn't loaded. **Drain only the loaded persona's own inbox.** Never learn for another
 persona, even when its inbox is in the same reply.
 
-1. Use the `lessons` part of `writing_session` when you started with it; otherwise call
-   `persona_lessons({ action: "inbox", limit: 20 })` (add `articleId` after a fix round).
-   The reply's top level is **Ki's** inbox (`findings[]`, `remaining`, live `lessons[]`);
-   Bucky's, Mo's and Bruce's are under `personas.bucky`, `personas.mo`, `personas.bruce`
-   (left out when empty). Every finding carries its `personality`. Use only your own
-   section. Empty → done.
+1. Use the `lessons` part of `writing_session` when you started with it (it is already the
+   loaded persona's own inbox); otherwise call
+   `persona_lessons({ action: "inbox", personality: "<you>", limit: 20 })` with your own id
+   (`ki` · `bucky` · `mo` · `bruce`; add `articleId` after a fix round). **Always pass
+   `personality`:** without it the reply's top level is Ki's inbox, and a Mo or Bruce run
+   that read it drained Ki's items. The reply is only your `findings[]`, `remaining` and
+   live `lessons[]`; check that its `personality` and every finding's `personality` are
+   yours, and stop if not. Empty → done.
 2. Group your findings by the mistake behind them and send **one**
    `persona_lessons({ action: "learn", items })` call. One item holds one persona's findings
    (the server refuses a mix) and reinforces only that persona's own lessons:
