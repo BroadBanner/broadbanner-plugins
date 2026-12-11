@@ -64,6 +64,10 @@ For each URL in `links`:
    - **Title** — the post's headline.
    - **Publish date** — the displayed date → normalize to `YYYY-MM-DD` (this becomes
      `episodeDate`).
+   - **Post address** — the post's own address as loaded, not the pasted link: the page's
+     `link[rel=canonical]` href, else `location.href` after any redirect (an app share link
+     like `open.substack.com/pub/…` lands on the publication's address). This becomes
+     `substackUrl`.
    - **Full content** — the article body. Convert the rendered post HTML to clean
      **markdown**: keep headings, paragraphs, bold/italic, lists, block quotes, and links;
      drop Substack chrome (subscribe widgets, share bars, comment counts, "read in app",
@@ -87,7 +91,7 @@ create_article({
   title:       "<post title>",
   bodyMd:      "<markdown content>",
   status:      "published",              // it's already published on Substack
-  substackUrl: "<the post link>",        // powers the "Watch/Read on Substack" banner
+  substackUrl: "<the post address>",     // from Step 2; powers the "Watch/Read on Substack" banner
   episodeDate: "<YYYY-MM-DD>",           // the post's publish date
 })
 ```
