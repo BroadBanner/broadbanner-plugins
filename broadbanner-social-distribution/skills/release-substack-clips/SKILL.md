@@ -63,7 +63,9 @@ just because of its series.**
 
 ## Step 1: List pending clips
 
-Call the **`list_pending_clips`** tool (pass `brand` from Step 0 if set). It returns
+Call the **`list_pending_clips`** tool (pass `brand` from Step 0 if set) with **`releaseRun: true`**
+(once, here at the start of the run; the member's BannerBlast Queue then shows when Substack
+posts were last picked up). It returns
 `{ clips: [ { id, mediaUrl, caption, hashtags, podId, created_at } ] }` — the signed-in
 creator's video trackers whose Substack slot is pending, **filtered to the brand** when one
 is supplied. This covers both **restream clips** (`restream-clip`) and **creator-uploaded

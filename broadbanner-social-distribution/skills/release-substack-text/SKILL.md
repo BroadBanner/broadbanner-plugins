@@ -40,7 +40,9 @@ Do not fall back to `.creds/` or the CLI — that path is retired.
 
 ## Step 1: List pending posts
 
-Call the **`list_pending_substack`** tool. It returns
+Call the **`list_pending_substack`** tool with **`releaseRun: true`** (once, here at the start of
+the run; it records that this run checked in, so the member's BannerBlast Queue can show when
+Substack posts were last picked up). It returns
 `{ posts: [ { id, text, created_at, imageUrl?, altText? } ] }` for the signed-in creator.
 
 - **If `posts` is empty → exit immediately** with a one-line "nothing pending" report.
