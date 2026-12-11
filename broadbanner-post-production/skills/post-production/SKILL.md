@@ -93,6 +93,14 @@ https://app.broadbanner.com/pricing/membership. Nothing was generated or publish
 Announce the resolved series before proceeding, e.g. `Resolved "Palantalk" →
 seriesId=babm-palan, brand=babm, format=summary, voice=data-fact.`
 
+### Step 0c — Find the browser signed in to the draft's publication
+
+Follow `../../references/account-routing.md` §2–§4 once, with the targets in section-select's "Which browser" section
+(probe for your own handle; only if none matches, probe once more for the brand's handle from the resolved `brandId`;
+the `draftUrl`'s host must match an `adminOf` entry). Steps 1–2
+both use the match. No match → stop with §4's line before touching the draft. At the end of Step 2, close the probe
+tabs and put the Chrome profile selection back (§6).
+
 ## Step 1 — Section Select
 
 **Skill:** `../section-select/SKILL.md`
@@ -227,8 +235,9 @@ re-derive it from the draft's title (transcript-download Steps 1–2 and 4 only)
   guess a section and never file the post under the publication root. Fix the series
   title / section name so they agree, then resume from Step 1.
 - **Browser not available:** Steps 1–2 need browser access to the Substack editor — a
-  local Chrome (Claude in Chrome) or the browser of a remote Cowork environment both
-  work. If no browser is available, report: "Steps 1–2 need browser access to the
-  Substack draft. Connect a browser logged into Substack and re-run."
+  Chrome profile with the Claude extension, the Claude app's browser, or the browser of a
+  remote Cowork environment (each probed the same way, Step 0c). If none is signed in to
+  the draft's publication, report `account-routing.md` §4's line: "No open browser is
+  signed in as … Nothing was changed."
 - **Transcript too short:** if the downloaded transcript is under ~100 lines, warn — the
   download may have failed or the recording is very short.

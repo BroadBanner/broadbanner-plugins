@@ -2,10 +2,11 @@
 
 Social **posting** toolkit for **Banner and Backbone Media** — Core tier, the
 `banner_blast` entitlement. Post text/image/video notes to Substack/Bluesky/Threads and
-release queued Substack notes and clips. Browser automation runs in the browser that
-holds the Substack account: `@bannerandbackbone` (Banner and Backbone Media) in the Claude
-built-in browser, every other handle in Chrome. Every skill checks who is signed in before
-posting and refuses on a mismatch (`references/browser-routing.md`).
+release queued Substack notes and clips. Browser automation runs in whichever open browser
+is signed in as the Substack account (any Chrome profile with the Claude extension, or the
+Claude built-in browser), so a member can keep any number of Substack accounts. Every skill
+checks who is signed in again right before each Post and refuses on a mismatch
+(`references/account-routing.md`, `references/browser-routing.md`).
 
 > **Live-stream scheduling moved.** `substack-schedule-live` (and Restream scheduling)
 > now live in the **`broadbanner-live-production`** plugin (Creator+ / `creator_workspace`),
@@ -80,7 +81,8 @@ The `substack-note` skill includes an eval suite in `skills/substack-note/evals/
 This plugin ships with all reference files it needs — no external source directories or CLI repos required (the legacy `BroadBanner/Skills/` and `BroadBanner/CLI-Assistant/` sources are retired):
 
 - **Skill instructions** — each skill under `skills/` includes its own SKILL.md, error-handling references, and JS verification snippets
-- **`references/browser-routing.md`** — which browser posts for which account, and the signed-in check
+- **`references/account-routing.md`** — the shared routing text: find the open browser signed in as the account, re-check before every click, the two snippet wrappers (identical copy in every Substack plugin)
+- **`references/browser-routing.md`** — how this plugin applies it, the Chrome / built-in driver table and window-size rules
 - **`references/substack-composer.md`** — the shared composer rules every Substack skill follows (0.46.0, from the
   BABM browser tests of Nov 24–25, 2026): type, then `End` and a real space so a trailing URL isn't corrupted; post only
   when the editor text equals the approved text; never click Post twice and verify exactly one copy on the profile;

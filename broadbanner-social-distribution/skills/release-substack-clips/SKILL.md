@@ -100,24 +100,26 @@ account these clips post to. **With a brand, `substackHandle` is that brand's ac
 
 Substack posting is browser automation, so this skill runs **locally** (cloud sessions
 have no browser). It needs no local files, config or downloads: the connector supplies the
-data and media is fetched in-page. **Which browser** depends on the account: read
-`../../references/browser-routing.md` now and follow it (Banner and Backbone Media's
-`@bannerandbackbone` posts from the Claude built-in browser, every other handle from
-Chrome). Its driver table maps every Chrome step below to the built-in browser.
+data and media is fetched in-page. **Which browser** is the one signed in as the account:
+read `../../references/browser-routing.md` and `../../references/account-routing.md` now and
+follow them. The driver table in `browser-routing.md` maps every Chrome step below to the
+built-in browser when that is the browser that matched.
 
-1. Pick the browser for `{substackHandle}` (routing §1). If it isn't available → routing §2
+1. Route `{substackHandle}` (`account-routing.md` §2–§4): probe the open browsers with the
+   signed-in snippet and use the one signed in as that handle. None → `account-routing.md` §4
    (unattended: skip with one line, mark nothing).
-2. Open a **dedicated working tab** in that browser and **record its id in a running
+2. Use the matched probe tab as the **dedicated working tab** (or open one in that browser) and **record its id in a running
    `OPENED_TABS` list** — do not hijack the user's current tab, and track every tab you
    open (including the per-clip
    verification tabs in Step 3c) so Step 4 closes exactly the skill's own tabs. Go to
    `https://substack.com/home`. Leave the window at its size (routing §5): resize only after
    a failure a narrower window fixes, record the size first and restore it in Step 4.
-3. **Run the signed-in check** (routing §3): the page must say it is signed in as
-   `{substackHandle}`. The profile page is NOT proof (anyone can view it).
-   - Not signed in, or a different handle → **clean up (Step 4) and stop** with the routing
-     §3 refusal line. Posting under the wrong identity is a public mistake — never switch to
-     "another" browser.
+3. The probe was the **signed-in check**: the tab is signed in as `{substackHandle}`. The
+   profile page is NOT proof (anyone can view it). Before **every** Post click below, re-check
+   (`account-routing.md` §5): re-select the matched profile, re-run the snippet in the working
+   tab, click in its own call. Mismatch or "tab not found" → that item stays pending (mark
+   nothing), report the refusal line, **clean up (Step 4) and stop**. Never switch Substack
+   accounts or sign out.
    - Then go to `https://substack.com/@{substackHandle}` for the posting steps below.
 
 ---
@@ -150,7 +152,7 @@ filename). It fetches the clip cross-origin, wraps it in a `File`, and hands it 
 hidden video input:
 
 ```js
-(async () => {
+await (async () => {
   try {
     const MEDIA_URL = "<mediaUrl>";
     const resp = await fetch(MEDIA_URL);
@@ -178,6 +180,10 @@ hidden video input:
   endpoint. Mark this clip `failed` (`error: "media CORS not configured"`) and skip it.
 - `stage:"fetch"` with a 403/404 → object missing or WAF-blocked. Mark `failed` with the
   status and skip.
+- `{}`, any other shape or a tool error → **not** a failure and not "not done": the attach may have run. Wait
+  for the upload to render as below; if a video tile appears, carry on. Never run the snippet a second time while
+  an attachment is in the dialog, and never mark the clip `failed` on this result alone (Claude in Chrome returns
+  `{}` when the leading `await` is missing; `../../references/account-routing.md` §7).
 
 After a successful hand-off, **wait for the upload to render** (poll up to 90s): ready
 when a `<video>` element / attachment tile exists in the dialog AND Post is enabled. If
@@ -186,7 +192,7 @@ Never click Post against an unrendered upload.
 
 ### 3c. Post and verify
 
-1. **Click Post exactly once**, then immediately `postBtn.disabled = true` and
+1. Re-check (`account-routing.md` §5), then **click Post exactly once**, then immediately `postBtn.disabled = true` and
    `postBtn.style.pointerEvents = "none"`. Never click Post twice. Wait up to 20s for the
    modal to dismiss (video posts are slow).
 2. Open a second tab to `https://substack.com/@{substackHandle}` (record its tabId in

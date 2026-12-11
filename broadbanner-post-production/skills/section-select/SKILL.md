@@ -50,11 +50,15 @@ Step 0 resolution first (`writing_session` `scopes` → match the typed name to 
 typed name — always against the connector's `seriesTitle`, which is what the Substack
 section is named after.
 
-## Single browser profile
+## Which browser: the one signed in to the draft's publication
 
-All BroadBanner Substack browser skills run from the **single** connected Chrome profile
-(profile routing was retired 2026-07-27). The operator must be logged into Substack in
-that browser.
+Read `../../references/account-routing.md` and follow §2–§4 before opening the draft (the post-production chain does
+this once in its Step 0c and reuses the match). Targets: probe for your own Substack handle (`get_creator_context`
+with no `brand`); only if no browser matches, probe once more for the brand's handle (`get_creator_context` with
+`brand` = the resolved `brandId`). Either match must have the `draftUrl`'s host in `adminOf` (§1: `<subdomain>.substack.com`
+or the publication's custom domain). Open the draft in the
+matched browser (Chrome: `select_browser` the matched `deviceId`, then a tab of your own). No match → stop with §4's
+line. Never switch Substack accounts or sign out.
 
 ## Step-by-step workflow
 
@@ -108,7 +112,9 @@ Match `seriesTitle` against the menuitem texts:
    Never guess. Never select the publication-root entry as a fallback.
 4. **Multiple containment matches** → list them and ask the operator which to use.
 
-Click the matching menuitem.
+Re-check first (`../../references/account-routing.md` §5: re-select the matched profile, run the signed-in snippet in
+this tab; still the same handle with this publication in `adminOf`, else stop and change nothing). Then click the
+matching menuitem.
 
 ### Step 5: Verify
 
@@ -128,8 +134,8 @@ Then hand off: "Section set. Next: transcript-download."
 
 ## Error handling
 
-- **Editor didn't load / login wall:** stop; ask the user to log into Substack in the
-  connected browser.
+- **Editor didn't load / login wall:** stop; the matched browser lost its sign-in. Ask the user to sign in to
+  Substack there and re-run.
 - **No section button at all:** the publication is single-section — skip (not an error).
 - **Match failure:** handled in Step 4 — list the options and stop; do not pick the root.
 - **Selection didn't stick** (toolbar still says `Choose a section` after Step 5): retry

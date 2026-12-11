@@ -25,7 +25,7 @@ All data access goes through these tools — there is no `curl`, no `API_BASE`, 
 
 ## Prerequisites
 
-- The user must be logged in to the correct Substack publication in Chrome before running. (The stream key steps also work in the Claude built-in browser: `references/stream-key-reveal.md`.)
+- An open browser (a Chrome profile with the Claude extension, or the Claude app's browser) must be signed in to Substack as you, an admin of each show's publication. Step 0.5 finds it (`../../references/account-routing.md`). The skill is written in Chrome tool terms; in the built-in browser use the driver table in `../../references/browser-routing.md` §3.
 - The BroadBanner MCP connector (server `broadbanner`) must be connected and the caller must be authorized to schedule these shows: either a **host of the series** (a creator with the Creator Workspace entitlement → `shows:self-write`) or a **brand-admin/super-admin**. The scheduling tools fail closed otherwise (you'll get an authorization error). No token file, config, or workspace mount is required.
 - D1 must contain shows with `hasLiveScheduled === "title_customized"` — surfaced by `list_schedulable_shows` in Step 0.
 
@@ -212,7 +212,23 @@ Found {N} show(s) ready to schedule (machine TZ: {MACHINE_TZ_ABBR}):
 Proceed with scheduling all?
 ```
 
-This skill runs from a **single connected Chrome browser profile** — brand-admin scheduling is production support, and the operator can schedule for themselves as primary host and for another user as primary host, across multiple publications, all in that one profile. There is no per-show profile routing; use whatever browser is currently connected.
+Brand-admin scheduling is production support: the operator can schedule for themselves as primary host and for another user as primary host, across multiple publications, all from one Substack account. Which browser holds that account is decided in Step 0.5 (`../../references/account-routing.md`), never by whichever profile happens to be selected.
+
+### Step 0.5: Find the browser signed in as you (before marking anything)
+
+Read `../../references/account-routing.md` and follow §2–§4 with:
+- **target handle** = `substackHandle` from `get_creator_context` with **no** `brand` (your own Substack account: the
+  one that schedules lives today, and the primary host the modal offers);
+- **publications** = the host of every eligible show's `substackLiveUrl`; each must match an `adminOf` entry
+  (`account-routing.md` §1: `<subdomain>.substack.com` or the publication's custom domain, `www.` ignored).
+
+Chrome profiles are probed first (this skill is written for Chrome). A show whose publication isn't in `adminOf` is
+skipped and listed in the report (`not an admin of {publication} as @{handle}`); nothing is marked for it. No browser
+signed in as the handle → attended: stop with §4's line; unattended: one line, mark nothing, stop. Never switch
+Substack accounts or sign out.
+
+Every per-show tab below (Steps 2a, 3, 10) is opened **in the matched browser**: Chrome → `select_browser` the matched
+`deviceId` first, then `tabs_create_mcp`.
 
 ### Step 1: Mark show as in-progress
 
@@ -360,7 +376,7 @@ Both delivery notification checkboxes should remain checked (they are checked by
 
 #### 4g: Click "Continue"
 
-The button should read "Continue" (because co-hosts toggle is ON). Click it to advance to the co-host invitation modal. If `left_click` is blocked by extension interference, ask the user to click the button.
+The button should read "Continue" (because co-hosts toggle is ON). Re-check first (`../../references/account-routing.md` §5: re-select the matched profile, run the signed-in snippet in this tab; it must still match the handle with this publication in `adminOf`, else close the tab, leave the show for the Recovery pass and report it). Then click it to advance to the co-host invitation modal. If `left_click` is blocked by extension interference, ask the user to click the button.
 
 Wait 2 seconds for the "Invite co-hosts" modal to appear.
 
@@ -414,7 +430,7 @@ read_page: ref_id=<cohost_dialog_ref>
 → Look for button with text "Invite N co-host(s) and generate stream key"
 ```
 
-Click the button. If `left_click` is blocked, ask the user to click it. Wait 3–5 seconds for Substack to generate the stream credentials.
+Re-check (`../../references/account-routing.md` §5) as in 4g, then click the button. If `left_click` is blocked, ask the user to click it. Wait 3–5 seconds for Substack to generate the stream credentials.
 
 ### Step 6: Capture stream credentials
 
@@ -588,18 +604,21 @@ This prevents stale tabs from accumulating — each show opens a fresh tab (Step
 
 If there are additional shows with `hasLiveScheduled === "title_customized"`:
 
-1. A next show on a **different `substackLiveUrl`** (another publication) needs no pause: the one connected Chrome profile is used for every publication. If that publication's page shows you're not signed in, skip that show and list it in the report (unattended runs must never wait for confirmation).
+1. A next show on a **different `substackLiveUrl`** (another publication) needs no pause: the browser matched in Step 0.5 is used for every publication it is admin of. If that publication's page shows you're not signed in, skip that show and list it in the report (unattended runs must never wait for confirmation).
 
 2. Create a **new tab** and navigate to the next show's `substackLiveUrl`. Do not reuse tabs — the modal state may not reset cleanly.
 
 3. Process shows one at a time. After each show, confirm the writes succeeded (Steps 8a/8b each returned `ok: true`) and the tab is closed before moving to the next.
+
+4. After the last show, close the Step 0.5 probe tab and put the Chrome profile selection back (`../../references/account-routing.md` §6).
 
 ### Step 11: Final report
 
 After all shows are processed, present a summary:
 
 ```
-Substack live streams scheduled (D1 write confirmed via connector) — times shown in {MACHINE_TZ_ABBR}:
+Substack live streams scheduled (D1 write confirmed via connector) — times shown in {MACHINE_TZ_ABBR}
+Browser: {Chrome profile signed in as @handle | Claude app's browser}{; switched Chrome profiles during the run and tried to put it back}
 
 1. {showTitle} — {LOCAL_DATE} at {LOCAL_TIME} {MACHINE_TZ_ABBR}
    {if localTimeZone differs from machine TZ:

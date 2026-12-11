@@ -31,12 +31,12 @@ https://app.broadbanner.com/pricing/membership. Nothing was imported." Don't cal
 | `links`      | Yes      | `https://sickofthis.substack.com/p/the-blockade`     | One or more **published** Substack post URLs (not draft/editor URLs). |
 | `seriesName` | No       | `Palantalk`                                          | Human-readable series name. Omit → organize under the brand. |
 
-## Single browser profile
+## Which browser
 
-This skill uses browser automation to read each published post. All BroadBanner Substack
-browser skills run from the **single** connected Chrome profile (profile routing retired
-2026-07-27). Use whatever BroadBanner browser is connected; the operator should be logged
-into Substack in that browser so paywalled posts are readable.
+This skill uses browser automation to read each published post. It only reads, so any open
+browser works for free posts. For paywalled posts use the one signed in to Substack as you
+(`../../references/account-routing.md` §2–§4, target your own handle; no re-check is needed
+because nothing is changed). Never switch Substack accounts or sign out.
 
 ## Step 1 — Resolve the destination (series or brand)
 

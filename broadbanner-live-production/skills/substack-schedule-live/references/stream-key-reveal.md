@@ -43,7 +43,7 @@ other show's dialog is refused (`wrong_dialog`), and two open dialogs are refuse
 (`several_dialogs`).
 
 ```javascript
-(async () => {
+await (async () => {
   const EXPECTED_TITLE = "…"; // the show's title, exactly as on Substack
   const norm = s => (s || '').toLowerCase().replace(/[\u2018\u2019\u201c\u201d"']/g, '').replace(/\s+/g, ' ').trim();
   const masked = v => !v || /[•*●]/.test(v) || !/^[A-Za-z0-9_-]{16,128}$/.test(v.trim());
@@ -94,12 +94,16 @@ Click the dialog's **Close** (or press Escape), then check that no `input[aria-l
 is left on the page. If one is, reload the page before the next show. Escape alone often leaves
 the dialog open.
 
-- **Chrome:** `javascript_tool` with the snippet.
-- **Claude built-in browser:** `await t.page.evaluate("eval(" + JSON.stringify(SNIPPET) + ")")`
-  (driver table in `../../references/browser-routing.md` §3).
+- **Chrome:** `javascript_tool` with the snippet exactly as written (keep the leading `await`: without it Claude in
+  Chrome returns `{}`).
+- **Claude built-in browser:** drop the leading `await ` and run
+  `await t.page.evaluate("eval(" + JSON.stringify(SNIPPET) + ")")` (`../../references/account-routing.md` §7).
 - **If JS is blocked:** `find` "Show stream key" (or "Reveal") → `left_click` it → wait for the
   control to read **Copy** (`find` "Copy stream key", up to 10 s) → `read_page` the dialog and
   take the Stream key textbox value. Apply the rule above before using it.
+
+A result of `{}` or any shape without `ok` is not a failure: read the dialog first (`read_page`: is the key already
+unmasked?) and take the value from there, or run the snippet again only if the key is still masked.
 
 On `ok: false`, try the snippet **once** more (Substack can be slow to swap the value). If it is
 still not ok, stop trying for this show: see "When the key stays masked".

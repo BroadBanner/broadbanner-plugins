@@ -29,8 +29,10 @@ computer"**, driving your Chrome through Claude in Chrome.
 | `local` | Must run **on this computer** (Claude in Chrome). | `release-substack-text`, `release-substack-clips`, `schedule-substack-live`, `schedule-restream-live` (all of them) |
 | `any` (default) | May run on this computer **or** in the cloud. Only for a spec with **no** browser step. | the Writing team's nightly runs (`writing-desk-*`, `checking-desk-*`) |
 
-At fire time, the connected Chrome profile must be logged into the creator's Substack
-(and Restream Studio for `schedule-restream-live`), and the computer must be awake. A run
+At fire time, an open browser must be signed in to the creator's Substack (any Chrome
+profile with the Claude extension, or the Claude app's browser: the Substack skills find
+the one signed in as the account), Restream in its account's browser for
+`schedule-restream-live`, and the computer must be awake. A run
 that finds no browser, a login wall, or the wrong account stops cleanly and reports
 (nothing posted).
 

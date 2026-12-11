@@ -10,12 +10,12 @@ You are running on a daily ~3:10am schedule on the operator's **local machine**.
 
 ## ⚠️ Local machine only — cannot run in the cloud
 
-This task drives a **local Chrome browser** through the Claude-in-Chrome connection (there is no Substack scheduling API). It **cannot** run on a cloud/headless agent — schedule it on a machine where the single BroadBanner Chrome profile is open and logged in to {{PUBLICATION_TARGET}} at fire time. If no browser is connected, the skill stops and reports; nothing is scheduled.
+This task drives a browser on this computer (there is no Substack scheduling API). It **cannot** run on a cloud/headless agent — schedule it on a machine where the browser signed in to Substack as the scheduling account (an admin of {{PUBLICATION_TARGET}}) is open at fire time: a Chrome profile with the Claude extension, or the Claude app's browser. The skill finds that browser itself (its Step 0.5) and re-checks it before each click. If no open browser is signed in as that account, the skill stops and reports; nothing is scheduled.
 
 ## Prerequisites
 
 - The **BroadBanner MCP connector** (`https://mcp.broadbanner.com/mcp`) connected, on a session authorized to schedule (brand-admin / super-admin today; host-of-series once creator-scoped scheduling ships). The skill is **connector-only** — no `broadbanner.config.json`, no `.creds/gateway.token`, no `BROADBANNER_ENC_PASSPHRASE`, no mount.
-- The **single connected** BroadBanner Chrome profile logged in to {{PUBLICATION_TARGET}}. There is no profile routing — the skill uses whatever browser is connected and verifies the account.
+- The browser signed in to Substack as the scheduling account, an admin of {{PUBLICATION_TARGET}}, open at fire time (a Chrome profile or the Claude app's browser). The skill picks it (Step 0.5); it never uses whichever profile happens to be selected.
 
 ## What to do
 

@@ -60,9 +60,13 @@ already has (0.7.2: a dialog left open once gave Diogenes Club CIO's key, 2026-1
 - The **BroadBanner MCP connector** (`mcp.broadbanner.com`) connected — the scheduling
   skills read show data and write scheduled-event state through it; no local
   `broadbanner.config.json` or `.creds/gateway.token` is required.
-- The right browser for each account: Claude in Chrome for SOTSP (Substack / Restream
-  Studio), the Claude built-in browser for Banner and Backbone Media's Restream account
-  (`references/browser-routing.md`). This applies to scheduled runs too (pre-production
+- Substack (`substack-schedule-live`): any open browser signed in to Substack as you, an
+  admin of the show's publication: a Chrome profile with the Claude extension or the Claude
+  app's browser. The skill finds it and re-checks it before each click
+  (`references/account-routing.md`).
+- Restream: the right browser for each account, for now: Claude in Chrome for SOTSP, the
+  Claude built-in browser for Banner and Backbone Media's Restream account
+  (`references/browser-routing.md`; routing Restream by the signed-in user is a later change). This applies to scheduled runs too (pre-production
   auto-scheduling): those tasks run on this computer, because Cowork cloud sessions don't
   currently provide a browser. Each Restream skill checks who is signed in before it
   changes anything, and converts show times against the browser's own timezone.

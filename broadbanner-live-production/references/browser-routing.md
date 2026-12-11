@@ -1,6 +1,8 @@
 # Browser routing and the signed-in check (Restream)
 
 `restream-schedule-live` and `restream-publish-clip` read this file before opening Restream.
+(Substack skills route by the signed-in account instead: `account-routing.md`. Restream will follow once BroadBanner
+stores each Restream account's user; until then this file's fixed rule stands.)
 Each Restream **account** is signed in in one browser only. A run picks the browser that
 holds the account it is about to change, then checks who is signed in before any
 irreversible click. A failed check refuses. It never "tries the other browser".

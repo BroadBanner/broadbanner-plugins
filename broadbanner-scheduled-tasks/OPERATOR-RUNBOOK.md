@@ -15,8 +15,9 @@ exactly the failure mode this plugin exists to prevent.
 > **Runs on this computer.** Every task here drives a browser (Substack/Restream have
 > no API), and Cowork cloud sessions don't currently provide one. So all four templates
 > are `runLocation: local`: install them from desktop Cowork with Home's **"run in
-> cloud"** mode **off**. Chrome (Claude in Chrome) must be logged into Substack (and
-> Restream Studio for schedule-live), and the computer awake, at fire time. A run with no
+> cloud"** mode **off**. An open browser must be signed in to the Substack account (any
+> Chrome profile with the Claude extension, or the Claude app's browser), Restream in its
+> account's browser for schedule-live, and the computer awake, at fire time. A run with no
 > browser or a logged-out browser stops and reports; nothing goes out. Create local tasks
 > **before 2026-10-06**, when Cowork stops allowing new ones (existing ones keep running).
 > Tasks installed as "Runs in cloud" by the short-lived cloud-only build must be migrated
@@ -69,10 +70,12 @@ exactly the failure mode this plugin exists to prevent.
      requirement is retired).
 
 The browser Cowork drives must be logged into the Substack account (and, for the
-Restream task, Restream Studio) the task acts on — the single connected BroadBanner
-Chrome profile, logged into the `substackHandle` the connector resolves for that
-workspace/brand. There is no per-brand profile routing; the skills use the one
-connected browser and verify the account.
+Restream task, Restream Studio) the task acts on — any open browser signed in as
+the `substackHandle` the connector resolves for that workspace/brand (one Chrome profile
+per Substack account, or the Claude app's browser). The Substack skills probe the open
+browsers, use the one signed in as that handle and re-check it before every click
+(`account-routing.md` in each Substack plugin). Restream still uses one browser per
+account.
 
 ---
 

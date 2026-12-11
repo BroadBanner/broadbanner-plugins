@@ -49,18 +49,23 @@ https://app.broadbanner.com/pricing/membership. Nothing was captured." Don't cal
 derived from the draft in Step 4. If invoked standalone with only a URL and series name,
 run the orchestrator's Step 0 resolution first (or accept the passed-in resolved context).
 
-## Single browser profile
+## Which browser: the one signed in to the draft's publication
 
-All BroadBanner Substack browser skills run from the **single** connected Chrome profile
-(profile routing was retired 2026-07-27). Use whatever BroadBanner browser is currently
-connected — do not switch profiles. The operator must be logged into Substack in that
-browser.
+Read `../../references/account-routing.md` and follow §2–§4 before opening the draft (the post-production chain does
+this once in its Step 0c and reuses the match). Targets: probe for your own Substack handle (`get_creator_context`
+with no `brand`); only if no browser matches, probe once more for the brand's handle (`get_creator_context` with
+`brand` = the resolved `brandId`). Either match must have the `draftUrl`'s host in `adminOf` (§1: `<subdomain>.substack.com`
+or the publication's custom domain). Open the draft in the
+matched browser (Chrome: `select_browser` the matched `deviceId`, then a tab of your own). No match → stop with §4's
+line. Never switch Substack accounts or sign out.
+
+This skill only reads (it changes nothing in Substack), so it needs no re-check before a click.
 
 ## Step-by-step workflow
 
 ### Step 1: Navigate to the Substack draft
 
-1. Open `draftUrl` in Chrome using `navigate`.
+1. Open `draftUrl` in the matched browser using `navigate`.
 2. Wait for the page to load; `read_page` (or screenshot) to confirm you're on the Substack
    **post editor** (not a login wall, not the public post).
 

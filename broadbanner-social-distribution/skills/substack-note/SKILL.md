@@ -168,16 +168,14 @@ Once confirmed, post without asking again.
 
 ### Step 1.5: Pick the browser and check who is signed in
 
-Read `../../references/browser-routing.md` and follow it. `@bannerandbackbone` (Banner and
-Backbone Media) posts from the **Claude built-in browser**; every other handle posts from
-**Chrome**. Its driver table maps every Chrome step below to the built-in browser. If the
-browser this handle needs isn't available, stop and say which one it needs.
-
-Before Step 2's profile page, open the working tab on `https://substack.com/home` and run
-the **signed-in check** (routing §3). It must report `@{SUBSTACK_HANDLE}`. Anything else
-(not signed in, another handle) → close your tab and stop with the routing §3 line —
-posting under the wrong account is a public mistake. Never switch to "another" browser.
-The profile page is not proof of who is signed in.
+Read `../../references/browser-routing.md` and `../../references/account-routing.md` and
+follow them: probe the open browsers (every connected Chrome profile, then the Claude
+built-in browser) with the signed-in snippet and use the one signed in as
+`@{SUBSTACK_HANDLE}`. The matched probe tab on `https://substack.com/home` becomes the working
+tab. The driver table maps every Chrome step below to the built-in browser when that is the
+one that matched. No browser signed in as the handle → stop with `account-routing.md` §4's
+line; posting under the wrong account is a public mistake. Never switch Substack accounts or
+sign out. The profile page is not proof of who is signed in.
 
 ### Step 2: Open the browser, navigate, and capture baseline
 
@@ -272,7 +270,9 @@ Poll every 3 seconds (up to 15 seconds) for a preview card: `[class*="link-previ
 
 ### Step 5: Post the note
 
-Single `javascript_tool` call — click Post and immediately disable it:
+First re-check (`account-routing.md` §5): re-select the matched profile and re-run the
+signed-in snippet in this tab; mismatch or "tab not found" → stop, nothing was posted. Then a
+single `javascript_tool` call — click Post and immediately disable it:
 
 ```javascript
 const modal = document.querySelector('[role="dialog"]');

@@ -91,7 +91,7 @@ When invoked interactively with a tracker path, fields read from the tracker:
 - `clip.hashtags` — appended to the note text, space-separated, prefixed
   with `#` if not already.
 - `clip.pod_id` — the clip's series id (used for the tracker/media key, not for
-  browser routing — the browser follows the Substack account, see `../../references/browser-routing.md`).
+  browser routing — the browser is the one signed in as the Substack account, see `../../references/account-routing.md`).
 - `platforms.substack.status` — must be `"pending"` (or `"queued"` if a caller
   set a soft lock before delegating). Anything else (`posted`/`skipped`/`failed`)
   → refuse and report.
@@ -110,7 +110,7 @@ Get `SUBSTACK_HANDLE` from the connector: `get_creator_context` → `substackHan
 `brand` when the clip belongs to a specific brand). That's the Substack Notes profile to
 post from, same as `substack-note`. Don't read `broadbanner.config.json` (retired). If no
 handle comes back, ask once. The handle picks the browser: read `../../references/browser-routing.md`
-(`@bannerandbackbone` → Claude built-in browser, any other handle → Chrome).
+and `../../references/account-routing.md` (the open browser signed in as that handle).
 
 ### Step 1: Validate inputs
 
@@ -141,12 +141,11 @@ wait 3s
 Leave the window at its size. Resize only after a failure a narrower window fixes, and put
 it back at the end (routing §5).
 
-Use the browser the routing reference picks for `@{SUBSTACK_HANDLE}` (its driver
-table maps these Chrome steps to the built-in browser). Before the profile page, run the
-**signed-in check** (routing §3) on `https://substack.com/home`: it must report
-`@{SUBSTACK_HANDLE}`. A different account, a login screen or an error → **stop and report**
-with the routing §3 line (posting under the wrong account is a public mistake; never switch
-to "another" browser). The profile page is not proof of who is signed in. Capture the
+Route `@{SUBSTACK_HANDLE}` first (`account-routing.md` §2–§4: the open browser signed in as
+that handle; the driver table maps these Chrome steps to the built-in browser when that is the
+match). The probe on `https://substack.com/home` is the **signed-in check**. No match → **stop
+and report** with `account-routing.md` §4's line (posting under the wrong account is a public
+mistake; never switch Substack accounts). The profile page is not proof of who is signed in. Capture the
 baseline top-note text (via `references/js-verification.md` or `get_page_text`) for
 comparison in Step 7.
 
@@ -172,7 +171,7 @@ and a filename). It fetches the clip cross-origin, wraps it in a `File`, and
 hands it to the hidden video input:
 
 ```js
-(async () => {
+await (async () => {
   try {
     const MEDIA_URL = "<MEDIA_URL>";
     const resp = await fetch(MEDIA_URL);
@@ -204,6 +203,11 @@ Interpreting the result:
   and stop.
 - `stage:"fetch"` with a status (403/404) → the object is missing or the
   WAF allowlist blocked this client. Mark `failed` with the status and stop.
+- `{}`, any other shape or a tool error → **not** a failure and not "not done":
+  the attach may have run. Wait for the upload to render as below; if a video
+  tile appears, carry on. Never run the snippet a second time while an
+  attachment is in the dialog, and never mark `failed` on this result alone
+  (`../../references/account-routing.md` §7).
 
 After a successful hand-off, **wait for the upload to render** inside the
 composer. Poll up to 90 seconds (video posts are slower than text): the
@@ -217,7 +221,7 @@ unrendered upload.
 
 ### Step 6: Post
 
-Click Post via JS exactly as in `substack-note` Step 5 (single click,
+Re-check (`account-routing.md` §5), then click Post via JS exactly as in `substack-note` Step 5 (single click,
 immediate disable; if the dialog stays open, never click again). Wait up to 20 seconds for the modal to dismiss — video
 posts take longer than text.
 
@@ -291,7 +295,6 @@ false "failure" reads is wide — be especially conservative.
   on this for idempotency.
 - **Single source of truth for success is the second-tab profile read**,
   not modal state.
-- **Browser per account.** `@bannerandbackbone` posts from the Claude built-in browser,
-  every other handle from Chrome (`../../references/browser-routing.md`). The signed-in
-  check (Step 2) must match `@{SUBSTACK_HANDLE}`; if it doesn't, stop — never select a
-  different browser.
+- **Browser per account.** The run uses the open browser signed in as `@{SUBSTACK_HANDLE}`
+  (`../../references/account-routing.md`), and re-checks it in the working tab right before
+  Post. No match, or a mismatch at the re-check → stop; never switch Substack accounts.

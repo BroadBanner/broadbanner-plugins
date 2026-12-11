@@ -76,23 +76,25 @@ Call **`get_creator_context`** → `{ substackHandle, brand, brands, pods, ... }
 
 Substack posting is browser automation, so this skill runs **locally** (cloud sessions
 have no browser). It needs no local files, config or downloads: the connector supplies the
-data and media is fetched in-page. **Which browser** depends on the account: read
-`../../references/browser-routing.md` now and follow it (Banner and Backbone Media's
-`@bannerandbackbone` posts from the Claude built-in browser, every other handle from
-Chrome). Its driver table maps every Chrome step below to the built-in browser.
+data and media is fetched in-page. **Which browser** is the one signed in as the account:
+read `../../references/browser-routing.md` and `../../references/account-routing.md` now and
+follow them. The driver table in `browser-routing.md` maps every Chrome step below to the
+built-in browser when that is the browser that matched.
 
-1. Pick the browser for `{substackHandle}` (routing §1). If it isn't available → routing §2
+1. Route `{substackHandle}` (`account-routing.md` §2–§4): probe the open browsers with the
+   signed-in snippet and use the one signed in as that handle. None → `account-routing.md` §4
    (unattended: skip with one line, mark nothing).
-2. Open a **dedicated working tab** in that browser and **record its id in a running
+2. Use the matched probe tab as the **dedicated working tab** (or open one in that browser) and **record its id in a running
    `OPENED_TABS` list** — do not hijack the user's current tab, and track every tab you
    open so Step 4 closes exactly the skill's own tabs. Go to
    `https://substack.com/home`. Leave the window at its size (routing §5): resize only after
    a failure a narrower window fixes, record the size first and restore it in Step 4.
-3. **Run the signed-in check** (routing §3): the page must say it is signed in as
-   `{substackHandle}`. The profile page is NOT proof (anyone can view it).
-   - Not signed in, or a different handle → **clean up (Step 4) and stop** with the routing
-     §3 refusal line. Posting under the wrong identity is a public mistake — never switch to
-     "another" browser.
+3. The probe was the **signed-in check**: the tab is signed in as `{substackHandle}`. The
+   profile page is NOT proof (anyone can view it). Before **every** Post click below, re-check
+   (`account-routing.md` §5): re-select the matched profile, re-run the snippet in the working
+   tab, click in its own call. Mismatch or "tab not found" → that item stays pending (mark
+   nothing), report the refusal line, **clean up (Step 4) and stop**. Never switch Substack
+   accounts or sign out.
    - Then go to `https://substack.com/@{substackHandle}` for the posting steps below.
 
 Reuse this one working tab for every post in the run — the verification in Step 3a reloads
@@ -123,7 +125,7 @@ Reuse substack-note's TEXT NOTE path — see `../substack-note/SKILL.md` Steps 2
    else mark nothing and report `text changed in the editor`.
 4. **If the post has an `imageUrl`, attach the image now (Step 3a-image below) — before
    clicking Post.** Text-only posts skip straight to step 5.
-5. Confirm the Post button is enabled. **Click Post exactly once**, then immediately
+5. Confirm the Post button is enabled. Re-check (`account-routing.md` §5), then **click Post exactly once**, then immediately
    `postBtn.disabled = true` AND `postBtn.style.pointerEvents = "none"`. Never click Post
    twice.
 6. Wait 6s (longer for image posts — they upload), reload the tab, verify the note appears
@@ -142,7 +144,7 @@ composer tab via `javascript_tool` (substitute `IMAGE_URL` + a filename). It fet
 image cross-origin, wraps it in a `File`, and hands it to the hidden image input:
 
 ```js
-(async () => {
+await (async () => {
   try {
     const IMAGE_URL = "<imageUrl>";
     const resp = await fetch(IMAGE_URL);
@@ -172,6 +174,10 @@ image cross-origin, wraps it in a `File`, and hands it to the hidden image input
   status and skip.
 - `stage:"no-input"` → the composer hasn't exposed an image input; if the note text was
   already entered, cancel the modal and mark `failed` (`error: "no image input"`).
+- `{}`, any other shape or a tool error → **not** a failure and not "not done": the attach may have run. Wait
+  for the image to appear (up to 30s); if an image tile appears, carry on. Never run the snippet a second time while
+  an attachment is in the dialog, and never mark the post `failed` on this result alone (Claude in Chrome returns
+  `{}` when the leading `await` is missing; `../../references/account-routing.md` §7).
 
 After a successful hand-off, **wait for the image tile to render** (poll up to 60s): ready
 when an `<img>` preview / attachment tile exists in the dialog AND Post is enabled. If the

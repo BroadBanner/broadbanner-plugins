@@ -2,68 +2,36 @@
 
 Every Substack posting skill in this plugin reads this file before it opens a tab, and
 `substack-composer.md` (typing, verify, restack with a note, scheduling) before it types.
-This file answers two questions: **which browser** posts for this account, and **is that browser
-really signed in as that account**. Posting under the wrong account is a public mistake,
-so a failed check always refuses. It never "tries the other browser".
+Posting under the wrong account is a public mistake, so a failed check always refuses.
 
-## 1. Pick the browser
+## 1. Which browser: the one signed in as the account
 
 The account a run posts as is `substackHandle` from `get_creator_context` (pass `brand`
-when the run is brand-scoped; `brand: babm` → `bannerandbackbone`, no brand → `nickparo`).
+when the run is brand-scoped; `brand: babm` → `bannerandbackbone`, no brand → the member's
+own handle). **Follow `account-routing.md`**: it probes every open Chrome profile and the
+Claude built-in browser with the signed-in snippet, uses the one signed in as that handle,
+and re-checks in the working tab before every Post or Schedule click. There is no fixed
+"this brand uses that browser" rule any more: a member can keep any number of Substack
+accounts, one per Chrome profile (or the Claude app's browser).
 
-| Rule (first match wins) | Browser |
-| --- | --- |
-| The connector returned `automation.browser` for this brand or item | that value (`chrome` or `builtin`) |
-| `substackHandle` is `bannerandbackbone` (Banner and Backbone Media) | **Claude built-in browser** |
-| any other handle (Sick of this Shit Publications, `nickparo`, members) | **Chrome** (Claude in Chrome) |
+Passes in this plugin are written in Chrome tool terms, so Chrome profiles are probed first;
+a match in the built-in browser uses the driver table below.
 
-The second row is the interim rule until the connector returns `automation`. Each brand's
-account is signed in only in its own browser, so the check in step 3 catches a run that
-lands in the wrong one.
+A run that posts for two accounts (rare): finish one account's items, then route again for
+the other. Never mix accounts in one tab.
 
-A run that touches both accounts (rare): finish one browser's items, then the other's.
-Never mix them in one tab.
+## 2. No browser signed in as the account
 
-## 2. Is that browser available?
+`account-routing.md` §4: attended → stop with its line; unattended → `skipped: no open browser
+is signed in as @{handle}`, mark nothing, carry on with any other account's items.
 
-- **Chrome**: the `claude-in-chrome` tools (`tabs_create_mcp`, `navigate`, `javascript_tool`).
-- **Built-in browser**: the `browser_repl` tool (Claude desktop app, local Cowork only).
+## 3. Signed-in check
 
-If the browser this account needs is not available: **attended** → stop and tell the user
-which browser the account needs ("Banner and Backbone Media posts from the Claude
-built-in browser; open this from the Claude desktop app"). **Unattended** → skip these
-items with one line (`skipped: @bannerandbackbone needs the Claude built-in browser`),
-mark nothing, and carry on with any items for the other browser.
-
-## 3. Signed-in check (before the first Post click of the run)
-
-Open the working tab on `https://substack.com/home` and run this snippet in the page (same
-snippet in both browsers; it only reads):
-
-```javascript
-(async () => {
-  try {
-    const r = await fetch('/api/v1/user/profile/self', { credentials: 'include' });
-    if (!r.ok) return JSON.stringify({ signedIn: false, status: r.status });
-    const j = await r.json();
-    return JSON.stringify({
-      signedIn: true,
-      handle: (j.handle || '').toLowerCase(),
-      adminOf: (j.publicationUsers || []).filter(p => p.role === 'admin').map(p => p.publication && p.publication.subdomain)
-    });
-  } catch (e) { return JSON.stringify({ signedIn: false, error: String(e) }); }
-})()
-```
-
-- **Pass**: `signedIn` is true and `handle` equals `substackHandle` (lower case).
-- **Refuse** on anything else (not signed in, a login wall, a different handle, an error):
-  close only the tabs this skill opened, mark nothing posted, and report
-  `Signed in as @{handle or "nobody"}, expected @{substackHandle} ({brand} posts from {browser}). Nothing was posted.`
-  Unattended: same line, skip the run's items for this account, keep the rest.
-- Do not use "the profile page shows that account" as the check. `substack.com/@handle`
-  shows the profile to anyone, signed in or not.
-
-The check runs once per account per run. Re-run it only if a page shows a login wall.
+The snippet, what counts as a match, and the re-check before every Post / Schedule /
+Restack click are in `account-routing.md` §3 and §5. Run it on `https://substack.com/home`
+when routing, and again in the working tab right before each click. Do not use "the
+profile page shows that account" as the check: `substack.com/@handle` shows the profile to
+anyone, signed in or not.
 
 ## 4. Driver table
 
@@ -77,7 +45,7 @@ click) are the same in both browsers.
 | Shrink the window (only under §5) | `resize_window` | `await t.page.setViewportSize({ width: 1200, height: 900 })` |
 | Put the window back (§5) | `resize_window` to the recorded size | `await t.page.setViewportSize(null)` |
 | Go to a page | `navigate` | `await t.page.goto(url)` |
-| Run an in-page snippet | `javascript_tool` with the snippet | `await t.page.evaluate("eval(" + JSON.stringify(SNIPPET) + ")")` (works for snippets that end in a bare expression and for async IIFEs) |
+| Run an in-page snippet | `javascript_tool` with the snippet exactly as written (an async snippet keeps its leading `await`, or Chrome returns `{}`) | drop a leading `await `, then `await t.page.evaluate("eval(" + JSON.stringify(SNIPPET) + ")")` (`account-routing.md` §7) |
 | Read the page text | `get_page_text` | `await t.page.evaluate(() => document.body.innerText)` |
 | Click "What's on your mind?" | click | `await t.page.getByText("What's on your mind?").first().click()` |
 | `find` a "New post" button | `find` | `await t.page.getByRole('button', { name: /new post/i }).first().click()` |
