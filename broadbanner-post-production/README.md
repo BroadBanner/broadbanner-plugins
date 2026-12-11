@@ -138,7 +138,9 @@ record vs text, `partial` stories, 429s, contract values, single-outlet claims) 
 fact-check on the final revision → fix → publish** (editorial edits make an earlier
 fact-check stale; a later fact fix doesn't need another editorial pass). The checking
 desk's nightly `checking-desk-mo-bruce-check` task (Mo, then Bruce, 6:00; plus
-`checking-desk-bruce-recheck` at 8:00 for drafts Ki revised) runs an editorial pass on requested drafts, then the
+`checking-desk-bruce-recheck` at 8:00 for drafts Ki revised: a draft Bruce already checked that night
+gets one delta re-check of what changed, whatever the findings' severity, at most two fact-checks per
+article per night, 0.33.3) runs an editorial pass on requested drafts, then the
 fact-check queue, holding a draft whose editorial musts are still open (Ki revises it first).
 On drafts written from a BroadNews research lead, Mo and Bruce each vote on Ki and Bucky's
 disputes after their own check is saved. A brand can require either check before publishing
