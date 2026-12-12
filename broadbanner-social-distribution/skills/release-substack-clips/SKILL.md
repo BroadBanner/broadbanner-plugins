@@ -36,7 +36,11 @@ Do not fall back to `.creds/` or the CLI — that path is retired.
 
 ---
 
-## Step 0: Brand — use one ONLY if it was explicitly passed
+## Step 0: Account or brand — use one ONLY if it was explicitly passed
+
+**`account: <brand>`** (a brand's managed account, e.g. the task body literally says `account: babm`):
+read `../../references/brand-account-release.md` now and follow it. It replaces the `brand` handling below:
+the handle comes from `get_creator_context.brandAccounts`, and every tool call passes `account`.
 
 Use a `brand` argument **only if the task or user explicitly handed you one** (e.g. the
 scheduled-task body literally says `brand: babm`). Then pass it to the tools in Steps 1–2
@@ -55,11 +59,11 @@ normal case. Do this; do not deviate:**
 **Why:** posting is per-identity. Each identity owns its own clip queue and its own
 Substack handle. A **host** identity posts **all** the clips it owns — across every show
 it hosts, regardless of which brand each show belongs to — to **its own** handle. A
-**brand** login separately posts every clip in that brand to the brand handle. Both fire
-independently, so the same clip legitimately goes out from the host's queue to the host
-handle **and** from the brand's queue to the brand handle — that is intended, not a
-double-post. **Never reassign a clip to a different handle than the running identity's
-just because of its series.**
+**brand** queue posts that brand's clips to the brand handle. The same clip going out to the
+host handle **and** the brand handle is intended, not a double-post. A brand with a managed
+account is drained by its `account` run only: a personal `brand` run leaves those clips out
+(`uncheckedOmitted` in the reference). **Never reassign a clip to a different handle than the
+running identity's just because of its series.**
 
 ## Step 1: List pending clips
 
@@ -247,6 +251,8 @@ Released N Substack clip(s):
   • {CLIP_ID_1} — posted
   • {CLIP_ID_2} — failed (upload did not render)
 {M remaining — will release on the next scheduled run}   (only if capped)
+{N older clips are held for <Brand> …}                    (account runs with `held`; see the reference)
+{N clip(s) skipped this run …}                            (only with `uncheckedOmitted`)
 ```
 
 Worker KV is the system of record; no local files are written. Bluesky and Threads for

@@ -362,7 +362,8 @@ function parseSelection(only) {
 function specNames(fm, id, file) {
   return {
     tags: new Set([...listOf(fm.desk), ...listOf(fm.personas)]),
-    ids: new Set([id, file.replace(/\.md$/, ""), ...listOf(fm.replaces)].filter(Boolean)),
+    // A brand-bound copy also answers to the template it came from (`boundFrom`).
+    ids: new Set([id, file.replace(/\.md$/, ""), ...listOf(fm.replaces), ...listOf(fm.boundFrom)].filter(Boolean)),
   };
 }
 
@@ -387,7 +388,16 @@ function readFrontmatter(file) {
 // escape hatch for when a plugin update ships new template content but the
 // project's already-scaffolded specs are stale. Refreshed files are reported
 // separately so the skill can tell the user what was overwritten.
-function scaffold(specDir, templatesDir, warnings, refresh = false, sel = null) {
+// A `bindsBrand: true` template (the brand-account release task) is written into the project
+// with the brand fixed in it (`<stem>-<slug>.md`, `boundBrand: <slug>`), so the brand it acts
+// for never depends on the flags of a later, unrelated install or update (Review F1.1).
+const BOUND_BRAND_RE = /^[a-z0-9][a-z0-9_-]{0,62}$/;
+function bindBrand(raw, slug, stem) {
+  const text = raw.replace(/\{\{\s*(BRAND_SLUG|BRAND_ID)\s*\}\}/g, slug);
+  return text.replace(/^---\n/, `---\nboundBrand: ${slug}\nboundFrom: ${stem}\n`);
+}
+
+function scaffold(specDir, templatesDir, warnings, refresh = false, sel = null, brandSlug = "") {
   const copied = [];
   const refreshed = [];
   const retired = [];
@@ -407,6 +417,38 @@ function scaffold(specDir, templatesDir, warnings, refresh = false, sel = null) 
     const fm = readFrontmatter(path.join(templatesDir, f));
     const id = slugify(fm.id || f.replace(/\.md$/, ""));
     if (!selectionMatches(sel, specNames(fm, id, f))) continue; // --only: not asked for
+    if (coerceBool(fm.bindsBrand, false)) {
+      const stem = f.replace(/\.md$/, "");
+      const raw = fs.readFileSync(path.join(templatesDir, f), "utf8");
+      // Refresh: rewrite each copy already here for its OWN brand, never the run's flag.
+      if (refresh) {
+        for (const g of fs.readdirSync(specDir)) {
+          if (!g.startsWith(`${stem}-`) || !g.endsWith(".md")) continue;
+          const bound = String(readFrontmatter(path.join(specDir, g)).boundBrand ?? "");
+          if (!BOUND_BRAND_RE.test(bound) || g !== `${stem}-${bound}.md`) continue;
+          fs.writeFileSync(path.join(specDir, g), bindBrand(raw, bound, stem));
+          refreshed.push(g);
+        }
+      }
+      // A new copy only when --only names it, and only with an explicit --brand-slug.
+      if (!sel) continue;
+      if (!brandSlug) {
+        warnings.push(`${f} needs --brand-slug <brand> (the brand account it releases); not installed`);
+        continue;
+      }
+      if (!BOUND_BRAND_RE.test(brandSlug)) {
+        warnings.push(`${f}: --brand-slug "${brandSlug}" isn't a brand id; not installed`);
+        continue;
+      }
+      const name = `${stem}-${brandSlug}.md`;
+      const dest = path.join(specDir, name);
+      if (fs.existsSync(dest) && !refresh) continue;
+      if (!fs.existsSync(dest)) {
+        fs.writeFileSync(dest, bindBrand(raw, brandSlug, stem));
+        copied.push(name);
+      }
+      continue;
+    }
     const dest = path.join(specDir, f);
     const exists = fs.existsSync(dest);
     // optIn: true → installed only when --only names it (refreshed once it's here).
@@ -497,6 +539,7 @@ function main() {
       warnings,
       opts.refresh,
       sel,
+      opts.brandSlug || "",
     ));
   }
 

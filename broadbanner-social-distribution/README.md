@@ -24,6 +24,12 @@ checks who is signed in again right before each Post and refuses on a mismatch
 > Live-stream scheduling (`substack-schedule-live`, `restream-schedule-live`) lives in the
 > sibling plugin **`broadbanner-live-production`** (Creator+ / `creator_workspace`), not here.
 
+**Brand accounts.** Both release skills take an explicit `account: <brand>` to release a brand's managed account
+queue under your own sign-in (owner or brand admin): the handle comes from `get_creator_context.brandAccounts`,
+posts due more than 7 days ago are reported as held and never posted, and a personal `brand` run leaves out what
+the brand account holds. See `references/brand-account-release.md`; the scheduled task is
+`brand-account-substack-release` in `broadbanner-scheduled-tasks`.
+
 ## How it works (substack-note)
 
 1. You tell Claude to post a note (e.g., "post this to Substack").

@@ -221,6 +221,12 @@ node "<SKILL_DIR>/scripts/collect-tasks.mjs" --project "<PROJECT_MOUNT_PATH>" \
   # --brand-slug "<slug>"   # only if installing schedule-live for a single-brand workspace
 ```
 
+**The one exception: `brand-account-substack-release`** (releases a brand account's queue). It needs
+`--brand-slug <brand>` at install, named by the user (`--only brand-account-substack-release --brand-slug babm`),
+and is written into the project as `brand-account-substack-release-<brand>.md` with the brand fixed in it
+(`boundBrand:`). A later `install`/`update`, with or without `--brand-slug`, never changes which brand it
+releases (`--refresh` rewrites each copy for its own brand). One copy per brand.
+
 **Do NOT pass a `--brand-slug` you merely guessed for a multi-brand / personal-hub
 creator** (someone who hosts more than one brand, e.g. hosts series across BABM +
 SOTSP + LR). The clip task is brandless by design — it releases *all* of that

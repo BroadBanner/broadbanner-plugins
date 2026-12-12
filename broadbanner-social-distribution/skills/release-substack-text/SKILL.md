@@ -38,6 +38,14 @@ Do not fall back to `.creds/` or the CLI — that path is retired.
 
 ---
 
+## Step 0: Account — use one ONLY if it was explicitly passed
+
+**`account: <brand>`** (a brand's managed account, e.g. the task body literally says `account: babm`):
+read `../../references/brand-account-release.md` now and follow it: the handle comes from
+`get_creator_context.brandAccounts`, every tool call passes `account`, and `held` posts are never posted.
+Without one (the normal case), pass `brand` only if the task explicitly gave one, never inferred, and pass
+no `account`.
+
 ## Step 1: List pending posts
 
 Call the **`list_pending_substack`** tool with **`releaseRun: true`** (once, here at the start of
@@ -223,6 +231,8 @@ Released N Substack post(s):
   • {POST_ID_1} — posted
   • {POST_ID_2} — failed (composer did not confirm)
 {M remaining — will release on the next scheduled run}   (only if capped)
+{N older posts are held for <Brand> …}                    (account runs with `held`; see the reference)
+{N item(s) skipped this run …}                            (only with `uncheckedOmitted`)
 ```
 
 Worker KV is the system of record; no local files are written. Bluesky and Threads for

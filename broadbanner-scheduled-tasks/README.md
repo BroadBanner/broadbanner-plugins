@@ -61,6 +61,12 @@ for both the release pair (`release-substack-text`, `release-substack-clips` —
 connector — no `broadbanner.config.json`, no gateway token). The skill can scaffold
 them into a project that has none yet (`collect-tasks.mjs --scaffold`).
 
+`brand-account-substack-release` (opt-in, desk `brand-account`) releases a **brand account's** queue
+(BannerBlast → Posting as <Brand>) under your own sign-in: it runs `release-substack-text` then
+`release-substack-clips` with `account: <brand>`. Install it only for a brand you own or admin:
+`/bb-scheduled-manager install --only brand-account-substack-release --brand-slug babm`. It never posts
+posts due more than 7 days ago (they're reported as held).
+
 ## Expanding it
 
 To add a new scheduled task to a brand: drop a new `<name>.md` spec into that

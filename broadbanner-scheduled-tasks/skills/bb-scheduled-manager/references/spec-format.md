@@ -18,6 +18,7 @@ desk: checking                            # optional; writing | checking | libra
 personas: mo, bruce                       # optional; who runs it (ki, bucky, mo, bruce) — picked by --only
 replaces: article-check-nightly           # optional; the old spec name / task id prefix this one renames
 optIn: true                               # optional; scaffold only when --only names it (default false)
+bindsBrand: true                          # optional (templates); scaffold as <stem>-<slug>.md with --brand-slug fixed in (boundBrand:)
 ---
 ```
 
