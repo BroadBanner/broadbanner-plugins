@@ -207,12 +207,16 @@ The release pair's schedule comes from a **cadence preset** chosen at install
 default `medium`). The templates carry `{{TEXT_RELEASE_CRON}}` /
 `{{CLIP_RELEASE_CRON}}` rather than a fixed cron, so the same spec serves a busy
 publication and a light one — reinstall with a different `--cadence` to change the
-frequency, or hand-edit a spec's `cronExpression` to a literal for full control.
+frequency, or hand-edit a spec's `cronExpression` to a literal for full control. An update keeps the live task's times unless you name a schedule in that run (`--cadence`, `--text-cron`/`--clip-cron`) or ask for the spec's new times in words.
 
 | Task | `high` | `medium` (default) | `low` | Cap |
 | --- | --- | --- | --- | --- |
-| `release-substack-clips` (video) | `*/15 8-22 * * *` | `0 8-22 * * *` (hourly, 8a–10p) | `0 10,14,18 * * *` | 2 clips/run |
-| `release-substack-text` (text) | `*/2 * * * *` (24/7) | `*/30 * * * *` | `0 9-21 * * *` | — |
+| `release-substack-clips` (video) | `0,30 8-22 * * *` (2 hourly copies) | `0 8-22 * * *` (hourly, 8a–10p) | `0 10,14,18 * * *` | 2 clips/run |
+| `release-substack-text` (text) | `12,27,42,57 * * * *` (4 hourly copies) | `12,42 * * * *` (2 hourly copies) | `0 9-21 * * *` | — |
+
+The scheduler runs a task at most once an hour, so a cadence above hourly is registered as staggered hourly
+copies (`<id>`, `<id>-<mm>`), each told to skip what another copy already posted. An `update` keeps the
+live times you set by hand unless you pass `--cadence` (or `--text-cron` / `--clip-cron`).
 
 Pick `low` for a low-frequency creator (fewest runs, highest lag), `high` for a
 busy one (near-queue parity). Text release fast-exits when nothing is pending, so

@@ -8,9 +8,9 @@ runLocation: local
 
 You are a recurring background poller that releases this workspace's web-composed text posts to Substack, keeping Substack close behind the Worker queue (Bluesky/Threads post within 0–3 min via that queue; this keeps Substack near-parity). Invoke the `release-substack-text` skill from the `broadbanner-social-distribution` plugin. This run is pre-approved to run autonomously — do NOT pause for confirmation.
 
-Cadence note: Substack has no API, so release is browser automation on a poll — it can't be event-driven like the Worker queue. The schedule comes from the **release cadence preset** (`high` / `medium` / `low`) chosen at install: `high` ≈ `*/2 * * * *` (minimal lag, heaviest usage), `medium` (default) ≈ `*/30 * * * *`, `low` ≈ `0 9-21 * * *` (lightest). The common case (nothing pending) fast-exits cheaply, so cost scales with run count — pick `low` for a low-frequency publication, `high` for a busy one. Re-run `/bb-scheduled-manager install` with a different `--cadence` to change it, or hand-edit this `cronExpression` to any literal 5-field cron for full control.
+Cadence note: Substack has no API, so release is browser automation on a poll — it can't be event-driven like the Worker queue. The schedule comes from the **release cadence preset** (`high` / `medium` / `low`) chosen at install: `high` ≈ every 15 min (`12,27,42,57 * * * *`, heaviest usage), `medium` (default) ≈ every 30 min (`12,42 * * * *`), `low` ≈ `0 9-21 * * *` (lightest). The scheduler runs a task at most hourly, so a cadence above hourly runs as staggered hourly copies of this task (see the Staggered copies note, when there is one). The common case (nothing pending) fast-exits cheaply, so cost scales with run count — pick `low` for a low-frequency publication, `high` for a busy one. Re-run `/bb-scheduled-manager install` with a different `--cadence` to change it, or hand-edit this `cronExpression` to any literal 5-field cron for full control. An update keeps the live task's times unless you name a schedule in that run (`--cadence`, `--text-cron`/`--clip-cron`) or ask for the spec's new times in words.
 
-Text release is a **single self-contained task** (no producer/consumer pair, no local queue): it lists pending posts, posts each to Substack, and marks each released in one pass.
+Text release is **self-contained** (no producer/consumer pair, no local queue): it lists pending posts, posts each to Substack, and marks each released in one pass.
 
 ## What to do
 
@@ -30,4 +30,4 @@ These are the text posts created from the BannerBlast web composer (`#blastItBut
 
 - Close the browser tabs the flow opened when done.
 - A post that fails verification is marked `failed` (not retried forever). To re-release a `failed` post after fixing the issue, flip its tracker's `platforms.substack.status` back to `pending`.
-- Tune cadence the easy way by reinstalling with `--cadence high|medium|low`; or hand-edit this `cronExpression` to any literal 5-field cron (e.g. `*/30 9-21 * * *`) — a literal value overrides the preset.
+- Tune cadence the easy way by reinstalling with `--cadence high|medium|low`; or hand-edit this `cronExpression` to any literal 5-field cron (e.g. `12,42 9-21 * * *`) — a literal value overrides the preset. An update keeps the live task's times unless you name a schedule in that run (`--cadence`, `--text-cron`/`--clip-cron`) or ask for the spec's new times in words.

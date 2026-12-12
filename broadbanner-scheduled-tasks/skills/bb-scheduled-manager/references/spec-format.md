@@ -77,7 +77,7 @@ across brands.
 | `{{BRAND_ISOLATION}}` | computed: single-brand `podId` filter, else "process all brands you host" | — |
 | `{{PUBLICATION_TARGET}}` | `the <brand> Substack publication`, else "…that matches each show's brand" | — |
 | `{{SUBSTACK_USERNAME}}` | `user.substackUsername` | `levparnas` |
-| `{{TEXT_RELEASE_CRON}}` | cadence preset (text) | `*/30 * * * *` |
+| `{{TEXT_RELEASE_CRON}}` | cadence preset (text) | `12,42 * * * *` |
 | `{{CLIP_RELEASE_CRON}}` | cadence preset (clips) | `0 8-22 * * *` |
 
 Unknown `{{VARS}}` are left untouched and reported as warnings.
@@ -104,15 +104,20 @@ node collect-tasks.mjs --project ~/X --cadence low
 
 | Preset | `{{TEXT_RELEASE_CRON}}` | `{{CLIP_RELEASE_CRON}}` |
 |---|---|---|
-| `high` | `*/2 * * * *` (24/7, minimal lag) | `*/15 8-22 * * *` |
-| `medium` (default) | `*/30 * * * *` | `0 8-22 * * *` (hourly 8am–10pm) |
+| `high` | `12,27,42,57 * * * *` (every 15 min, 4 hourly copies) | `0,30 8-22 * * *` (2 copies) |
+| `medium` (default) | `12,42 * * * *` (every 30 min, 2 hourly copies) | `0 8-22 * * *` (hourly 8am–10pm) |
 | `low` | `0 9-21 * * *` | `0 10,14,18 * * *` |
+
+The scheduler runs a task at most hourly, so a cron with more than one minute an hour is
+registered as hourly copies (`<id>`, `<id>-<mm>`, at most 4; see SKILL.md → Hourly copies).
 
 Resolution order: a raw override (`--text-cron` / `--clip-cron`, or
 `scheduling.textCron` / `scheduling.clipCron` in config) > the named preset
 (`--cadence`, or `scheduling.cadence` in config) > `medium`. A literal cron typed
 directly into a scaffolded spec's `cronExpression` also wins — it isn't a `{{VAR}}`
-so the collector leaves it untouched. Config form:
+so the collector leaves it untouched. These set the **spec**; an update applies a changed
+time to a live task only when the run names `--cadence` / `--text-cron` / `--clip-cron`
+(`scheduleExplicit`) or the member asks for the new times (SKILL.md Step 3). Config form:
 
 ```json
 { "scheduling": { "cadence": "low" } }

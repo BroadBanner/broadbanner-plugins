@@ -225,7 +225,10 @@ node "<SKILL_DIR>/scripts/collect-tasks.mjs" --project "<PROJECT_MOUNT_PATH>" \
 `--brand-slug <brand>` at install, named by the user (`--only brand-account-substack-release --brand-slug babm`),
 and is written into the project as `brand-account-substack-release-<brand>.md` with the brand fixed in it
 (`boundBrand:`). A later `install`/`update`, with or without `--brand-slug`, never changes which brand it
-releases (`--refresh` rewrites each copy for its own brand). One copy per brand.
+releases (`--refresh` rewrites each copy for its own brand). One copy per brand. Its task id ends with the
+project's basename like every other project task (`brand-account-substack-release-<brand>-<basename>`); a copy
+installed with the older id (`brand-account-substack-release-<brand>`) comes back as a rename in `migrations[]`
+with an exact `oldId` (Step 3).
 
 **Do NOT pass a `--brand-slug` you merely guessed for a multi-brand / personal-hub
 creator** (someone who hosts more than one brand, e.g. hosts series across BABM +
@@ -243,10 +246,19 @@ node "<SKILL_DIR>/scripts/collect-tasks.mjs" --project "<PROJECT_MOUNT_PATH>" \
 
 If the user asks to run the release tasks more or less often, that's this flag —
 reinstall with a different `--cadence` and the schedules update in place. `high` ≈
-text `*/2`, clips `*/15 8-22`; `medium` ≈ text `*/30`, clips hourly `0 8-22`; `low`
-≈ text `0 9-21`, clips `0 10,14,18`. For a one-off custom schedule, pass
+text every 15 min (`12,27,42,57 * * * *`), clips every 30 min 8–22; `medium` ≈ text every
+30 min (`12,42 * * * *`), clips hourly `0 8-22`; `low` ≈ text `0 9-21`, clips `0 10,14,18`.
+
+**Hourly copies.** The scheduler runs a task at most once an hour. A cron that fires more
+often comes out of the collector as **staggered hourly copies**: the task's own id at the
+first minute, then `<id>-<mm>` for each other minute (`release-substack-text-<basename>-42`),
+at most 4 (a busier cron is thinned, with a warning). Each copy has `copyOf` (the task's id)
+and `copies` (all of them), and its prompt ends with a **Staggered copies** note so copies
+sharing one queue never post an item twice. Register every copy; treat them as one task
+in Step 3 and in uninstall. For a one-off custom schedule, pass
 `--text-cron "<expr>"` / `--clip-cron "<expr>"` (or hand-edit the spec's
-`cronExpression`). See `references/spec-format.md` → **Release cadence** for the
+`cronExpression`, then ask for the new times: a hand edit or a config `scheduling.*` value alone
+doesn't change a live task, Step 3). See `references/spec-format.md` → **Release cadence** for the
 full table.
 
 - `<SKILL_DIR>` is this skill's directory (from the skill location). If that path
@@ -308,7 +320,24 @@ decide:
 
 - **create** — `id` not in the installed list.
 - **update (schedule/enabled only)** — `id` exists but `cronExpression`/`fireAt`
-  or `enabled` differs. Safe to apply — these don't touch the prompt.
+  or `enabled` differs. These don't touch the prompt. **Schedule:** apply a cron change only
+  when the collector output has `scheduleExplicit: true` (this run named `--cadence`,
+  `--text-cron` or `--clip-cron`) or the user asked for new times in words. Otherwise keep
+  the live schedule (the member may have set it by hand, like staggered minutes) and report
+  "kept your schedule (spec says …)". `enabled` changes apply as before.
+- **copies** — for a task with `copies`, the live set is the task's id plus every live
+  `<id>-<mm>` (two digits). Decide for the set as a whole, before the per-id rows above:
+  - **None of the set is live** → **create** the collected task and every copy.
+  - **`scheduleExplicit` is true** → make the live set match the collected one: create the
+    missing copies, update times, and list live copies the collector didn't emit with the
+    deletes, confirmed as in **U2**.
+  - **Otherwise** (some of the set is live, no schedule named) the live set is the member's:
+    create a missing collected copy **only if every live task of the set has exactly the
+    cron the collector emits for that same id** (nobody moved it, e.g. a single task still
+    on the spec's first minute). If any live one differs, or a live copy is at a minute the
+    collector doesn't emit (an extra hand-made copy, or one a rename kept at its old
+    minute), create nothing and delete nothing for the set, and say "copies weren't added
+    because your times differ". This holds on every later update too, not just the first.
 - **unchanged** — `id` exists, schedule matches, enabled matches → skip.
 - **renamed** — each `migrations[]` entry: find live tasks whose `taskId` starts with its
   `oldIdPrefix` (e.g. `news-prompts-nightly-`), in any project. Plan: **delete** each of
@@ -320,6 +349,38 @@ decide:
   prompt (if any) don't carry over. Delete with the delete tool as in **U3**; if there is
   none, list the old ids for the user to remove in the sidebar and create the new ones
   anyway, warning that both run until they do.
+  An entry with **`oldId`** (no `oldIdPrefix`) names one exact old id. Task ids are per
+  account, so at most one live task has it: delete the live task whose `taskId` is exactly
+  `oldId`, never a prefix match (the new id starts with the old one). With `oldCopies: true`
+  also delete its hourly copies: live ids `<oldId>-<mm>` (exactly two digits, nothing after
+  them). **Delete first, create after:** if a delete is refused (for example because the
+  task belongs to another project), create nothing for this entry: tell the member which
+  task is live and to run the update from that project's chat or remove it in the sidebar.
+  Creating the new id while the old one is live would run two releases on one queue
+  (duplicate Notes). After the deletes, recreate the set under the new id at the **old live
+  minutes** (`newId` at the first, `newId-<mm>` for the rest, each with the Staggered copies
+  note from the collected task, its copy list rewritten for the new ids): the rename must
+  not change when it runs. **The recreated set replaces the collected `newId` and its
+  `newId-<mm>` copies for this run:** drop their **create**/**copies** rows, and don't create
+  a collected copy at a minute the old set didn't have unless `scheduleExplicit` is true
+  (then plan it as in **copies**). Delete the old copies even when the bare old id is gone,
+  and recreate at the minutes of whatever was live. If neither the old id nor any
+  `<oldId>-<mm>` copy is live, there is nothing to delete: create the collected task and
+  copies as usual and say nothing about it.
+- **brand task in another project** — before creating `brand-account-substack-release-<brand>-<basename>`
+  (or its copies), look in `list_scheduled_tasks` for any other live task of **the same
+  brand**: the bare `brand-account-substack-release-<brand>`, or
+  `brand-account-substack-release-<brand>-<x>` where `<x>` isn't this project's basename or
+  one of its `-<mm>` copies. **Ignore the ids this run's `oldId` entries delete** (`<oldId>`
+  and its `<oldId>-<mm>` copies; a `<x>` of exactly two digits after the bare old id is an
+  old hourly copy, not another project's basename): the rename handles them. Check **after**
+  those deletes, so a refused delete (the task belongs to another project) is what reports
+  "installed elsewhere". If another task of the brand is still live, it's installed
+  elsewhere: report it and create nothing, unless the member asks to move it here (then
+  delete it there first, as above).
+  Two live brand tasks for one brand release one queue twice. Brand slugs can share a
+  prefix (`babm` and `babm-news` both match `…-babm-`): when more than one brand could
+  match, list them and ask which is which before deciding.
 
 > **⚠️ Never silently overwrite a live task's PROMPT — regression guard.**
 > `list_scheduled_tasks` does **not** expose the stored prompt, so you **cannot see**
@@ -413,7 +474,11 @@ same way as install (`writing-desk-*`, `checking-desk-*`, `library-monthly-reche
 their old names in the **Writing team runs** table). Select the other tasks of this project
 — they're the ones whose `taskId` ends with the project's basename suffix (the templates mint ids like
 `release-substack-clips-<PROJECT_BASENAME>`, `schedule-substack-live-<PROJECT_BASENAME>`,
-etc.). Optionally run the collector (`collect-tasks.mjs --list`) to get the exact
+`brand-account-substack-release-<brand>-<PROJECT_BASENAME>`, etc.), **and their hourly
+copies** (`<that id>-<mm>`, e.g. `release-substack-text-<PROJECT_BASENAME>-42`). Also select
+a brand task still registered under its older id `brand-account-substack-release-<brand>`,
+and its `-<mm>` copies, when this project's specs hold that brand's copy (the collector
+lists it as an `oldId` rename). Optionally run the collector (`collect-tasks.mjs --list`) to get the exact
 ids the project's current specs would produce — but **match on the live list**, not
 only the specs, so you also catch tasks whose spec was already deleted (e.g. the
 retired `drain-clip-queue-*` / `refill-clip-queue-*` pair).

@@ -47,7 +47,9 @@
  *   (and task id prefix `<old-name>-`) it supersedes. Scaffolding the new template
  *   moves the old spec to `.broadbanner/scheduled-tasks/retired/` so it can't
  *   register a duplicate, and every renamed task is reported in `migrations[]`
- *   ({ newId, oldName, oldIdPrefix, oldSpec?, oldCron?, retiredTo? }) so the skill
+ *   ({ newId, oldName, oldIdPrefix, oldSpec?, oldCron?, retiredTo? }, or for a brand-bound copy
+ *   whose id gained the project basename { newId, oldName, oldId, oldCopies } with an exact
+ *   `oldId` and no `oldIdPrefix`) so the skill
  *   deletes the old live task and creates the new one.
  *
  *   Connector/no-CLI mode — broadbanner.config.json is OPTIONAL. When it is
@@ -73,9 +75,13 @@
  *   into a scaffolded spec also still wins (it's not a {{VAR}}).
  *
  * Output (default): a JSON object
- *   { projectRoot, projectBasename, specDir, vars, tasks[], warnings[] }
+ *   { projectRoot, projectBasename, specDir, vars, scheduleExplicit, tasks[], migrations[], skipped[], warnings[] }
  * where each task is
- *   { id, description, cronExpression?|fireAt?, enabled, runLocation, prompt, sourceFile }
+ *   { id, description, cronExpression?|fireAt?, enabled, runLocation, prompt, sourceFile,
+ *     copyOf?, copies? }
+ * A cron that fires more than once an hour (the scheduler's limit) comes out as hourly
+ * copies: `copyOf` is the spec's id, `copies` every copy's id (`<id>`, `<id>-<mm>`, max 4).
+ * scheduleExplicit is true when this run named --cadence / --text-cron / --clip-cron.
  * runLocation is "any" (default — no browser step, may run locally or in the cloud)
  * or "local" (the spec declared it must run on the operator's own computer).
  */
@@ -179,11 +185,14 @@ function loadConfig(root) {
 // (high | medium | low) instead of hand-tuning two cron strings. Text release
 // fast-exits when nothing is pending, so its cost scales with run count — the
 // reason a low-frequency creator wants a lighter cadence than the busy default.
+// The Cowork scheduler runs a task at most once an hour, so a cron that fires more
+// often is registered as hourly staggered copies (see splitHourly); the presets name
+// the minutes, off the round hour so they don't pile onto other tasks.
 const CADENCE_PRESETS = {
-  // Busy publication: near-queue parity, around the clock.
-  high: { TEXT_RELEASE_CRON: "*/2 * * * *", CLIP_RELEASE_CRON: "*/15 8-22 * * *" },
-  // Default: every ~30 min for text, hourly 8am–10pm for clips.
-  medium: { TEXT_RELEASE_CRON: "*/30 * * * *", CLIP_RELEASE_CRON: "0 8-22 * * *" },
+  // Busy publication: text every 15 min (4 hourly copies), clips every 30 min 8am–10pm.
+  high: { TEXT_RELEASE_CRON: "12,27,42,57 * * * *", CLIP_RELEASE_CRON: "0,30 8-22 * * *" },
+  // Default: text every 30 min (2 hourly copies), clips hourly 8am–10pm.
+  medium: { TEXT_RELEASE_CRON: "12,42 * * * *", CLIP_RELEASE_CRON: "0 8-22 * * *" },
   // Light: a handful of passes a day — lowest usage, highest lag.
   low: { TEXT_RELEASE_CRON: "0 9-21 * * *", CLIP_RELEASE_CRON: "0 10,14,18 * * *" },
 };
@@ -205,6 +214,58 @@ function resolveReleaseCrons(cfg, opts, warnings) {
     TEXT_RELEASE_CRON: opts.textCron || sched.textCron || preset.TEXT_RELEASE_CRON,
     CLIP_RELEASE_CRON: opts.clipCron || sched.clipCron || preset.CLIP_RELEASE_CRON,
   };
+}
+
+// ── hourly staggered copies ───────────────────────────────────────────────────
+// The scheduler refuses a task more often than hourly. A cron whose minute field
+// names more than one minute (`*/30`, `12,42`, `0-59/15`) becomes one hourly task
+// per minute: the first keeps the spec's id, the others are `<id>-<mm>`. More than
+// MAX_COPIES minutes are thinned to MAX_COPIES evenly spaced ones (with a warning).
+const MAX_COPIES = 4;
+function minutesOf(field) {
+  const out = new Set();
+  for (const part of String(field).split(",")) {
+    const m = /^(\*|\d{1,2}(?:-\d{1,2})?)(?:\/(\d{1,2}))?$/.exec(part.trim());
+    if (!m) return null;
+    const step = m[2] ? Number(m[2]) : 1;
+    let lo, hi;
+    if (m[1] === "*") [lo, hi] = [0, 59];
+    else if (m[1].includes("-")) [lo, hi] = m[1].split("-").map(Number);
+    else [lo, hi] = m[2] ? [Number(m[1]), 59] : [Number(m[1]), Number(m[1])];
+    if (!(step >= 1) || lo > hi || hi > 59) return null;
+    for (let v = lo; v <= hi; v += step) out.add(v);
+  }
+  return [...out].sort((a, b) => a - b);
+}
+function splitHourly(cron, warnings, file) {
+  const fields = String(cron).trim().split(/\s+/);
+  if (fields.length !== 5) return null;
+  let mins = minutesOf(fields[0]);
+  if (!mins || mins.length < 2) return null;
+  if (mins.length > MAX_COPIES) {
+    const kept = Array.from({ length: MAX_COPIES }, (_, i) => mins[Math.floor((i * mins.length) / MAX_COPIES)]);
+    warnings.push(
+      `${file}: "${cron}" runs ${mins.length} times an hour; the scheduler allows hourly at most, so it becomes ${MAX_COPIES} hourly copies at :${kept.map(pad2).join(", :")}`,
+    );
+    mins = kept;
+  }
+  const rest = fields.slice(1).join(" ");
+  return mins.map((m) => ({ minute: m, cron: `${m} ${rest}` }));
+}
+function pad2(n) {
+  return String(n).padStart(2, "0");
+}
+// What each copy's prompt adds, so copies sharing one queue never post an item twice.
+function copiesNote(ids, minutes) {
+  return (
+    `\n\n## Staggered copies\n\nThe scheduler runs a task at most once an hour, so this task runs as ${ids.length} hourly copies ` +
+    `(${ids.map((id, i) => `\`${id}\` at :${pad2(minutes[i])}`).join(", ")}) that share one queue. ` +
+    `Take only items the connector still lists as pending, and right before posting each one check that it is still pending. ` +
+    `If a note on the account from the last hour has exactly the same full text and the same media (image or video present or absent, the same file) ` +
+    `and was posted after the item was queued, another copy posted it but didn't get to mark it: mark it posted and don't post it again. ` +
+    `If you're not sure it's the same post, leave it pending, don't post it this run, and say so in the run report, ` +
+    `with the way out: check the account's notes, then mark it posted (ask Claude to) or cancel it in the BannerBlast Queue.\n`
+  );
 }
 
 // ── template variables, derived from config + override flags ──────────────────
@@ -593,7 +654,20 @@ function main() {
       const rawId = frontmatter.id
         ? substitute(frontmatter.id, vars, warnings, f)
         : f.replace(/\.md$/, "");
-      const id = slugify(rawId);
+      let id = slugify(rawId);
+      // A brand-bound copy's id ends with the project's basename (`<stem>-<brand>-<basename>`),
+      // so "uninstall all of this project's tasks" (basename suffix) finds it and two projects
+      // never mint the same id. Copies written before that (`id: <stem>-<brand>`) register under
+      // the new id without a --refresh (spec file and prompt untouched), and every bound copy
+      // reports the old id as an exact rename, so the skill deletes that live task if it's there.
+      let legacyBoundId = "";
+      const boundBrand = String(frontmatter.boundBrand ?? "");
+      const boundFrom = String(frontmatter.boundFrom ?? "");
+      if (boundBrand && boundFrom) {
+        legacyBoundId = slugify(`${boundFrom}-${boundBrand}`);
+        if (id === legacyBoundId) id = slugify(`${legacyBoundId}-${vars.PROJECT_BASENAME}`);
+        if (id === legacyBoundId) legacyBoundId = "";
+      }
       if (!id) {
         warnings.push(`${f}: could not derive a task id; skipped`);
         continue;
@@ -657,8 +731,36 @@ function main() {
       else if (fireAt) task.fireAt = fireAt;
       // neither => ad-hoc (manual-run-only) task
 
-      tasks.push(task);
-      seenIds.add(id);
+      // More often than hourly → hourly staggered copies (`<id>`, `<id>-<mm>`, …).
+      const copies = task.cronExpression ? splitHourly(task.cronExpression, warnings, f) : null;
+      if (copies) {
+        const copyIds = copies.map((c, i) => (i === 0 ? id : slugify(`${id}-${pad2(c.minute)}`)));
+        const minutes = copies.map((c) => c.minute);
+        copies.forEach((c, i) => {
+          if (seenIds.has(copyIds[i])) {
+            warnings.push(`${f}: duplicate task id "${copyIds[i]}"; skipped`);
+            return;
+          }
+          tasks.push({
+            ...task,
+            id: copyIds[i],
+            cronExpression: c.cron,
+            prompt: task.prompt + copiesNote(copyIds, minutes),
+            copyOf: id,
+            copies: copyIds,
+          });
+          seenIds.add(copyIds[i]);
+        });
+      } else {
+        tasks.push(task);
+        seenIds.add(id);
+      }
+
+      if (legacyBoundId) {
+        // Exact id, this project only: no prefix (the new id starts with the old one).
+        // `oldCopies`: the old id's hand-made hourly copies (`<oldId>-<mm>`) go with it.
+        migrations.push({ newId: id, oldName: stem, oldId: legacyBoundId, oldCopies: true });
+      }
 
       for (const old of listOf(frontmatter.replaces)) {
         const m = { newId: id, oldName: old, oldIdPrefix: `${old}-` };
@@ -734,7 +836,7 @@ function main() {
       process.stdout.write(`\nRenamed (delete the old live task, create the new one):\n`);
       for (const m of migrations) {
         process.stdout.write(
-          `  • ${m.oldIdPrefix}* → ${m.newId}${m.oldCron ? `   (old cron "${m.oldCron}")` : ""}\n`,
+          `  • ${m.oldId ? `${m.oldId} + its -<mm> copies (this project)` : `${m.oldIdPrefix}*`} → ${m.newId}${m.oldCron ? `   (old cron "${m.oldCron}")` : ""}\n`,
         );
       }
     }
@@ -758,6 +860,9 @@ function main() {
     refreshed,
     retired,
     vars,
+    // true when this run named a schedule (--cadence / --text-cron / --clip-cron): only
+    // then may the skill change a live task's schedule or remove its extra copies.
+    scheduleExplicit: Boolean(opts.cadence || opts.textCron || opts.clipCron),
     tasks,
     migrations,
     skipped,
