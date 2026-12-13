@@ -78,8 +78,16 @@ identically: fetch `mediaUrl` in-page, attach, post. Uploaded videos have `podId
 no hashtags — that's expected; just post the `caption`. A brand-scoped run only sees clips
 (uploads carry no series), so uploaded videos release on the default brandless run.
 
-- **If `clips` is empty → exit immediately** with a one-line "nothing pending" report.
-  Do **not** open a browser. This is the common, cheap path.
+Each video is listed **once**. When a video was queued more than once (a clip ingested twice,
+an upload sent twice), the oldest copy is in `clips` and the others come back under
+`duplicates: [{ id, duplicateOf }]`. **Never post a `duplicates` entry.** It stays pending
+until the listed copy is marked posted, then turns skipped (duplicate) by itself; just count it
+for the report. `collapseTruncated: true` means the member has more queued posts than one run
+reads, so the oldest weren't checked: post what is listed and add the report line below.
+
+- **If `clips` is empty → exit immediately** with a one-line "nothing pending" report, plus
+  the line "Some older queued videos weren't checked this run; they stay in your Queue." when
+  `collapseTruncated: true`. Do **not** open a browser. This is the common, cheap path.
 
 Otherwise, sort `clips` oldest-first by `created_at`. **Cap this run at 2** — video posts
 are slow and heavy; process the oldest 2 and note any remainder goes out next run.
@@ -253,6 +261,8 @@ Released N Substack clip(s):
 {M remaining — will release on the next scheduled run}   (only if capped)
 {N older clips are held for <Brand> …}                    (account runs with `held`; see the reference)
 {N clip(s) skipped this run …}                            (only with `uncheckedOmitted`)
+{N duplicate copies held back: each posts once; the extra copy is skipped once the first posts}   (only with `duplicates`)
+Some older queued videos weren't checked this run; they stay in your Queue.   (only with `collapseTruncated: true`)
 ```
 
 Worker KV is the system of record; no local files are written. Bluesky and Threads for
