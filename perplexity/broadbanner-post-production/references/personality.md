@@ -288,22 +288,30 @@ Active lessons come back in `get_persona` → `lessons` and go in slot 1 (§2), 
 - **Mo and Bruce:** at the very **end** of a check run, **after** Step 5 (Save) and the
   report, never before or during the check. A check stays independent: the inbox is never
   read while findings are being written.
+- **The Room:** only in its **Learn shift**. Every other Room shift's brief carries the line
+  "Room shift: skip the skill's own learn step (the Learn shift does it)." When your brief has
+  it, skip this section: nothing drains twice. Runs without that line (desk tasks, chats)
+  drain as above.
 
-Skip silently when the connector has no `persona_lessons` tool, the call errors, or that
-persona isn't loaded. **Drain only the loaded persona's own inbox.** Never learn for another
-persona, even when its inbox is in the same reply.
+Outside a Learn shift, skip silently when the connector has no `persona_lessons` tool, the
+call errors, or that persona isn't loaded. **In a Learn shift, never skip silently:** a
+persona that didn't load, a missing tool, an inbox or learn error, or the lesson limit (below)
+is a ⚠ line in your report with the reason, for the morning post. **Drain only the loaded
+persona's own inbox.** Never learn for another persona, even when its inbox is in the same reply.
 
 1. Use the `lessons` part of `writing_session` when you started with it (it is already the
    loaded persona's own inbox); otherwise call
-   `persona_lessons({ action: "inbox", personality: "<you>", limit: 20 })` with your own id
+   `persona_lessons({ action: "inbox", personality: "<you>", limit: 50 })` with your own id
    (`ki` · `bucky` · `mo` · `bruce`; add `articleId` after a fix round). **Always pass
    `personality`:** without it the reply's top level is Ki's inbox, and a Mo or Bruce run
    that read it drained Ki's items. The reply is only your `findings[]`, `remaining` and
    live `lessons[]`; check that its `personality` and every finding's `personality` are
    yours, and stop if not. Empty → done.
 2. Group your findings by the mistake behind them and send **one**
-   `persona_lessons({ action: "learn", items })` call. One item holds one persona's findings
-   (the server refuses a mix) and reinforces only that persona's own lessons:
+   `persona_lessons({ action: "learn", items, actingPersona: "<you>" })` call. One item holds one persona's findings
+   (the server refuses a mix) and reinforces only that persona's own lessons. A call takes **at
+   most 30 items, and every item at most 20 finding ids**: one-offs go together in skip items
+   of up to 20 ids each, and if you still have more than 30 items, send the rest in a second call:
    - **Reinforce** (`{ findingIds, lessonId }`) when an existing lesson already covers
      it, even if worded differently. Never create a near-duplicate.
    - **New** (`{ findingIds, text }`) when the same kind of mistake could happen again.
@@ -325,8 +333,12 @@ persona, even when its inbox is in the same reply.
      this chat to offer it to the community, and only if `list_personas` shows that
      persona's `communityContribute` on.
    - `confirmed: true` **only** when the user said in this chat to keep the rule.
-3. If the reply's `remaining` > 0, run steps 1–2 once more at most. The rest waits for the
-   next run.
+   - **The lesson limit.** If `learn` answers "too many <you> lessons (limit 200)", send the
+     same findings again with only **reinforce** items (an existing lesson that fits) and
+     **skip** items with `reason: "lesson limit"`, no `text`. Report "<Name> is at the
+     200-lesson limit: K held back" so the member can review candidates on Memory.
+3. If the reply's `remaining` > 0, run steps 1–2 once more at most (a Learn shift: up to the
+   number of findings its brief gives). The rest waits for the next run.
 4. Apply any lesson the reply shows as `active` (created or reinforced) for the rest of
    this run. In the report, say it in one line, named for the persona: "Mo learned 2
    lessons (1 now in use); skipped 1". Unattended runs put that line in the run summary.
