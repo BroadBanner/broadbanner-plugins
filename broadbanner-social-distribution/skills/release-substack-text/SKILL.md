@@ -26,7 +26,7 @@ look for `.creds/`, `broadbanner.config.json`, `~/.broadbanner/`, or `banner-bla
 ## Prerequisite: the BroadBanner connector
 
 This skill calls MCP tools from the **BroadBanner connector** (`mcp.broadbanner.com`):
-`get_creator_context`, `list_pending_substack`, `mark_substack_posted`.
+`whoami` (action `context`), `list_pending_substack`, `mark_substack_posted`.
 
 If those tools aren't available, the connector isn't added/connected. **Stop and report:**
 
@@ -42,7 +42,7 @@ Do not fall back to `.creds/` or the CLI — that path is retired.
 
 **`account: <brand>`** (a brand's managed account, e.g. the task body literally says `account: babm`):
 read `../../references/brand-account-release.md` now and follow it: the handle comes from
-`get_creator_context.brandAccounts`, every tool call passes `account`, and `held` posts are never posted.
+`whoami({ action: "context" }).brandAccounts`, every tool call passes `account`, and `held` posts are never posted.
 Without one (the normal case), pass `brand` only if the task explicitly gave one, never inferred, and pass
 no `account`.
 
@@ -75,7 +75,7 @@ if a post is in the list, it is due to go out now.
 
 ## Step 2: Resolve the Substack account + select the browser
 
-Call **`get_creator_context`** → `{ substackHandle, brand, brands, pods, ... }`. You need
+Call **`whoami` (action `context`)** → `{ substackHandle, brand, brands, pods, ... }`. You need
 `substackHandle` (e.g. `nickparo`) — that's the Substack account these notes post to.
 
 **Entitlement (no extra check).** The list / mark tools are registered only for Core

@@ -51,7 +51,7 @@ Follow `../../references/preflight.md`: if this connector has the tools this ski
 carry on; if not, stop with "⚠️ Editorial checks is part of the **Production+** add-on
 (`post_production_distribution`). Add it from
 https://app.broadbanner.com/pricing/membership. Nothing was reviewed." Don't call
-`get_creator_context` just to check.
+`whoami` (action `context`) just to check.
 
 ## Step 0.5 — Load personality (Mo)
 

@@ -82,7 +82,7 @@ Follow `../../references/preflight.md`: if this connector has the tools this ski
 carry on; if not, stop with "⚠️ Fact-checking is part of the **Production+** add-on
 (`post_production_distribution`). Add it from
 https://app.broadbanner.com/pricing/membership. Nothing was checked." Don't call
-`get_creator_context` just to check.
+`whoami` (action `context`) just to check.
 
 ## Step 0.5 — Load personality (Bruce)
 
@@ -133,7 +133,7 @@ judging:
 - `sources[]`: each cited story as numbered ¶ with `updatedSinceWrite`, `textExpired`,
   `correctionNote`, `articleType` (opinion!), `sourceScore`, `citedIn`. A PDF source's
   paragraphs carry `page`: check that any page the piece cites ("p. 14") matches.
-- `transcript`: for episode reviews, the show transcript id (`get_transcript` for text).
+- `transcript`: for episode reviews, the show transcript id (`transcript` (action `get`) for text).
 - `quotes[]`: each quote matched to the source text. `not_found` = likely misquote or
   wrong cite; `close` = paraphrased, with the source's real wording in `sourceText`;
   `foundInUncitedSource` = right words, wrong citation.

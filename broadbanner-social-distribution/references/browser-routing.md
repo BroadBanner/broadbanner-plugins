@@ -6,7 +6,7 @@ Posting under the wrong account is a public mistake, so a failed check always re
 
 ## 1. Which browser: the one signed in as the account
 
-The account a run posts as is `substackHandle` from `get_creator_context` (pass `brand`
+The account a run posts as is `substackHandle` from `whoami` (action `context`) (pass `brand`
 when the run is brand-scoped; `brand: babm` → `bannerandbackbone`, no brand → the member's
 own handle). **Follow `account-routing.md`**: it probes every open Chrome profile and the
 Claude built-in browser with the signed-in snippet, uses the one signed in as that handle,

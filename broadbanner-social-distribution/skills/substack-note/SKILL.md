@@ -20,7 +20,7 @@ Two branches:
 
 ## Step 0: Prerequisite — the BroadBanner connector
 
-This skill calls MCP tools from the **BroadBanner connector**: `get_creator_context`,
+This skill calls MCP tools from the **BroadBanner connector**: `whoami` (action `context`),
 `post_text`, and (image branch) `post_image`.
 
 If those tools aren't available, the connector isn't added/connected. **Stop and report:**
@@ -32,7 +32,7 @@ Do not fall back to `broadbanner.config.json`, `.creds/`, or the CLI — that pa
 
 ## Step 0.5: Resolve identity from the connector
 
-Call **`get_creator_context`** → `{ substackHandle, brand, brands, pods, ... }`. Capture:
+Call **`whoami` (action `context`)** → `{ substackHandle, brand, brands, pods, ... }`. Capture:
 
 | Variable          | Source                          | Example      |
 | ----------------- | ------------------------------- | ------------ |
@@ -40,7 +40,7 @@ Call **`get_creator_context`** → `{ substackHandle, brand, brands, pods, ... }
 | `PODS`            | `pods` (authorized series ids)  | `["sotsp-im", "babm-afbc"]` |
 
 If a **brand** was explicitly passed to this run (e.g. the task says `brand: babm`), pass it
-to `get_creator_context` so `substackHandle` resolves to that brand's account. Otherwise run
+to `whoami` (action `context`) so `substackHandle` resolves to that brand's account. Otherwise run
 brandless — `substackHandle` is the creator's default handle.
 
 If `substackHandle` is null, ask once: "What's your Substack username?" — but never guess a
@@ -87,7 +87,7 @@ release — all three platforms — just with Substack on the release schedule r
 
 ### Step A1: Confirm caption, image, and series
 
-Resolve the series from `PODS` (the `get_creator_context.pods` captured in Step 0.5):
+Resolve the series from `PODS` (the `pods` from `whoami` action `context`, captured in Step 0.5):
 
 1. If the user tagged a series explicitly → use that series ID (it must be in `PODS`).
 2. Else if `PODS` has exactly one entry → use it.
@@ -324,7 +324,7 @@ post_text({ text: "<NOTE_TEXT>", substackPosted: true })
 - `substackPosted: true` is **load-bearing**: it records the Substack slot `posted` (you just
   posted it) instead of queuing it, so the scheduled `release-substack-text` drain does not
   post it a second time. Omitting it would double-post Substack.
-- If a brand was explicitly passed to this run, `get_creator_context` in Step 0.5 already
+- If a brand was explicitly passed to this run, `whoami` (action `context`) in Step 0.5 already
   resolved the matching handle; no brand argument is needed on `post_text`.
 - **Article note:** Bluesky and Threads have no article card, so send the note text plus a
   blank line and the article URL as `text`.
@@ -378,7 +378,7 @@ Note on latency: typical ingest→posted is 1–15 minutes on Bluesky, with Thre
 - **Modal disappearing unexpectedly** on a window wider than 1200px: resize once under routing §5, start the note again, and restore the window size at the end.
 - **`post_text` fails after a successful Substack post:** do NOT re-post on Substack. Report the queue failure separately — the note is already live on Substack.
 - **`post_text` must carry `substackPosted: true`** on the text path — without it, Substack is queued and the scheduled drain double-posts the note.
-- **Connector tools missing** (`get_creator_context` / `post_text` / `post_image`): the connector isn't connected. Stop and report (Step 0) — never fall back to `.creds/`, a cap-token, or the CLI.
+- **Connector tools missing** (`whoami` (action `context`) / `post_text` / `post_image`): the connector isn't connected. Stop and report (Step 0) — never fall back to `.creds/`, a cap-token, or the CLI.
 
 ### Not logged in
 

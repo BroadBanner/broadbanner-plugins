@@ -33,7 +33,7 @@ Follow `../../references/preflight.md`: if this connector has the tools this ski
 carry on; if not, stop with "⚠️ Article writing is part of the **Production+** add-on
 (`post_production_distribution`). Add it from
 https://app.broadbanner.com/pricing/membership. Nothing was written." Don't call
-`get_creator_context` just to check.
+`whoami` (action `context`) just to check.
 
 ## Step 0.5 — Load personality
 
@@ -67,7 +67,7 @@ Decide which mode the user wants before doing anything else:
 From `writing_session` `scopes` (`series[]` with titles, `brands[]`, `defaultBrandId`):
 
 - The user named a series → match it case-insensitively against `scopes.series[].title`.
-  Capture its `id` as `seriesId`. Never call `get_show_roster` per series to find titles.
+  Capture its `id` as `seriesId`. Never call `transcript` (action `roster`) per series to find titles.
 - The user named a brand, or the piece isn't tied to one series → use the brand. Capture
   the **short** `brandId` (e.g. `sotsp`, `babm`).
 - Ambiguous (several brands, or the name matches several series, or nothing named and
@@ -125,7 +125,7 @@ Background from the creator's own archive:
 1. `search_archive({ seriesId | brandId, query, limit: 10 })` with the topic. It returns
    article and transcript hits with snippets.
 2. Open the most relevant few: `get_article({ slug })` for articles,
-   `get_transcript({ transcriptId, version: "corrected" })` for transcripts (page with
+   `transcript({ action: "get", transcriptId, version: "corrected" })` for transcripts (page with
    `nextOffset`). Use them to keep the piece consistent with what the series has already
    said, to reference past episodes/pieces, and to quote hosts accurately.
    `relatedArticles` / `transcripts` from Step 3 are good starting points too.

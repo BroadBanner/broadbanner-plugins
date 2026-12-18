@@ -191,7 +191,7 @@ The poller (`cli:restream-poller`) owns channel metadata (`show_title`, `show_da
 ### Step 0 preflight: Entitlement/authority check (advisory)
 
 This skill is declared `metadata.requiresTool: creator_workspace` (Creator+ live
-scheduling). Before any browser work, call `get_creator_context` and, if it returns a
+scheduling). Before any browser work, call `whoami` (action `context`) and, if it returns a
 capability summary (`caps` / `entitledTools` / `isAdmin` / `tier`), confirm the caller can
 schedule: either the live-scheduling cap is present (`shows:self-write` — a creator with the
 **Creator Workspace** who hosts the series — or admin `shows:write`) **or** `isAdmin`

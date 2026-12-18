@@ -12,7 +12,7 @@ Restream is not routed this way yet: Restream skills keep their own `browser-rou
 
 ## 1. The account the run needs
 
-- `substackHandle` from `get_creator_context` (pass `brand` when the run is brand-scoped). Lower case, no `@`.
+- `substackHandle` from `whoami` (action `context`) (pass `brand` when the run is brand-scoped). Lower case, no `@`.
 - A skill that works inside a publication (schedule a live, open a draft) also needs that publication in the check's
   `adminOf` list. **Matching a URL to `adminOf`:** take the URL's host, lower-case it and drop a leading `www.`; it
   matches an entry when it equals `<subdomain>.substack.com` or the entry's `customDomain` (lower-cased, also without

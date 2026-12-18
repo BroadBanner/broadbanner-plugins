@@ -10,7 +10,7 @@ from Claude (that is web app only for now).
 
 ## Step 0 with `account`
 
-1. Call `get_creator_context` (no `brand`). Find `account` in `brandAccounts`
+1. Call `whoami` (action `context`) (no `brand`). Find `account` in `brandAccounts`
    (`[{ brandId, brandName, role, substackHandle }]`).
    - Not listed → stop with one line: "You can't release for <account>: it needs BannerBlast on your own
      account and the brand's owner or brand admin role." (If `brandAccountsError` is set instead, say it

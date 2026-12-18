@@ -106,7 +106,7 @@ target the existing JSON in the real host `Social-Distribution/` directory. If
 the mount is unavailable and cannot be requested non-interactively, stop and
 tell the user the tracker cannot be updated.
 
-Get `SUBSTACK_HANDLE` from the connector: `get_creator_context` → `substackHandle` (pass
+Get `SUBSTACK_HANDLE` from the connector: `whoami` (action `context`) → `substackHandle` (pass
 `brand` when the clip belongs to a specific brand). That's the Substack Notes profile to
 post from, same as `substack-note`. Don't read `broadbanner.config.json` (retired). If no
 handle comes back, ask once. The handle picks the browser: read `../../references/browser-routing.md`

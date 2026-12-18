@@ -19,7 +19,7 @@ member can approve, edit, lock or restore any section. Agents load only approved
   that cites anything else (422 `not_own_material`).
 - **Only their own words in a transcript.** A transcript has other speakers. Read transcripts
   with `self_profile read`, which returns only the member's own turns, never
-  `get_transcript`. Never draw on what a co-host or guest said. Evidence from a co-hosted
+  `transcript` (action `get`). Never draw on what a co-host or guest said. Evidence from a co-hosted
   transcript must quote the member's own turns verbatim (422 item `reason: not_own_words`
   otherwise). The transcript's owner can see that their transcript was read.
 - **Every claim rests on their words.** Each section cites the pieces it comes from
@@ -56,7 +56,7 @@ team add-on is off: say so and stop.
    sample of scripts (`news_get_content` with `ref.contentId`). Prefer a spread across time,
    series and form over the newest only. A transcript with no turns attributed to the member
    (`total: 0`) can't be used: skip it. If it's one they saved themself, `note` says to read it
-   with `get_transcript` and use only what they said.
+   with `transcript` (action `get`) and use only what they said.
 3. Fewer than 3 pieces in all → stop and tell the member there isn't enough of their own
    work yet. Offer to let them write sections themselves in The Room → You.
 

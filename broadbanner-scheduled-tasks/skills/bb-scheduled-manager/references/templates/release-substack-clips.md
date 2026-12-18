@@ -23,7 +23,7 @@ This **replaces the old `refill-clip-queue` + `drain-clip-queue` producer/consum
 Invoke `release-substack-clips` (brandless — no `brand` argument). It uses the **BroadBanner MCP connector** (the CLI path is retired):
 
 1. Calls `list_pending_clips` (no `brand`) → **all** of your pending clips. **If nothing is pending, it exits immediately** with a one-line "nothing pending" report — the common case, not an error. It does not open Substack.
-2. Otherwise (oldest first, up to 2 per run): calls `get_creator_context` for your default Substack handle, uses the open browser signed in as that handle (checked again before each Post), fetches each clip in-page from `media.broadbanner.com` and injects it into the Substack Notes composer (the `substack-video-note` technique — no download-to-disk, no 10 MB cap), posts it, then calls `mark_substack_posted` to flip that tracker's substack slot `pending → posted` (or `failed`). Any remainder goes out on the next run.
+2. Otherwise (oldest first, up to 2 per run): calls `whoami` (action `context`) for your default Substack handle, uses the open browser signed in as that handle (checked again before each Post), fetches each clip in-page from `media.broadbanner.com` and injects it into the Substack Notes composer (the `substack-video-note` technique — no download-to-disk, no 10 MB cap), posts it, then calls `mark_substack_posted` to flip that tracker's substack slot `pending → posted` (or `failed`). Any remainder goes out on the next run.
 
 Run only **one** brandless clip task per identity (its staggered hourly copies, if any, count as one) so the same clip pool isn't double-drained.
 
@@ -31,7 +31,7 @@ These are the video clips from the restream-clip pipeline. **Bluesky and Threads
 
 ## Prerequisites
 
-- **The BroadBanner connector must be added and connected in Cowork** (Settings → Connectors → Add custom connector → `https://mcp.broadbanner.com/mcp` → sign in via WorkOS with the creator email). It provides identity, context, and the clip list — there are no local credentials. If the `list_pending_clips` / `get_creator_context` / `mark_substack_posted` tools aren't available, the connector isn't connected and the skill stops.
+- **The BroadBanner connector must be added and connected in Cowork** (Settings → Connectors → Add custom connector → `https://mcp.broadbanner.com/mcp` → sign in via WorkOS with the creator email). It provides identity, context, and the clip list — there are no local credentials. If the `list_pending_clips` / `whoami` (action `context`) / `mark_substack_posted` tools aren't available, the connector isn't connected and the skill stops.
 - An open browser (a Chrome profile with the Claude extension, or the Claude app's browser) signed in to your Substack (`@{{SUBSTACK_USERNAME}}`). See the run-location note above.
 - **CORS must be configured on the media endpoint.** The skill fetches the clip from `media.broadbanner.com` inside the Substack composer, which requires `Access-Control-Allow-Origin: https://substack.com` on that endpoint. If missing, the skill marks the clip `failed` with `error: "media CORS not configured"` and moves on.
 

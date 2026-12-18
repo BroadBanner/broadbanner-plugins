@@ -55,7 +55,7 @@
  *   Connector/no-CLI mode — broadbanner.config.json is OPTIONAL. When it is
  *   absent (a creator who never ran `banner-admin init`), the brand-scoped
  *   template vars come from these flags instead, which the manage
- *   skill fills from the MCP connector's get_creator_context:
+ *   skill fills from the MCP connector's whoami action context:
  *     --basename <s>           PROJECT_BASENAME / task-id label (default: dir name)
  *     --brand-slug <s>         BRAND_SLUG / BRAND_ID / POD_PREFIX
  *     --brand-display <s>      BRAND_DISPLAY
@@ -271,7 +271,7 @@ function copiesNote(ids, minutes) {
 // ── template variables, derived from config + override flags ──────────────────
 // Override flags (opts.*) win over broadbanner.config.json, which is itself
 // optional — a creator on the connector/no-CLI path has no config, so the skill
-// passes the brand-scoped vars in from the MCP connector's get_creator_context.
+// passes the brand-scoped vars in from the MCP connector's whoami action context.
 function deriveVars(root, cfg, opts = {}, warnings = []) {
   const basename = opts.basename || path.basename(root);
   // Brand isolation is OPT-IN. Only an explicit --brand-slug/--brand-display sets
@@ -562,7 +562,7 @@ function main() {
 
   // broadbanner.config.json is OPTIONAL. With it (CLI path), vars are derived
   // from it. Without it (connector/no-CLI path), vars come from the override
-  // flags the skill fills from the MCP connector's get_creator_context.
+  // flags the skill fills from the MCP connector's whoami action context.
   const hasConfig = fs.existsSync(path.join(root, "broadbanner.config.json"));
   const cfg = hasConfig ? loadConfig(root) : {};
   const warnings = [];
@@ -570,7 +570,7 @@ function main() {
   const specDir = path.join(root, SPEC_SUBPATH);
   if (!hasConfig) {
     warnings.push(
-      "no broadbanner.config.json — connector/no-CLI mode; brand-scoped vars come from override flags (the skill supplies them from get_creator_context).",
+      "no broadbanner.config.json — connector/no-CLI mode; brand-scoped vars come from override flags (the skill supplies them from whoami action context).",
     );
     if (!vars.BRAND_SLUG) {
       warnings.push(

@@ -99,7 +99,7 @@ If it is missing, or a scheduling tool returns 403, stop before any browser work
 "⚠️ Live scheduling needs the **Creator Workspace** (`creator_workspace`, Creator+) and you
 must host the series, or a brand/super-admin role. Add it from
 https://app.broadbanner.com/pricing/membership. Nothing was scheduled." Don't call
-`get_creator_context` just to check: it doesn't return entitlement fields.
+`whoami` (action `context`) just to check: it doesn't return entitlement fields.
 
 ### Step 0: Fetch show data and run the freshness gate
 
@@ -217,7 +217,7 @@ Brand-admin scheduling is production support: the operator can schedule for them
 ### Step 0.5: Find the browser signed in as you (before marking anything)
 
 Read `../../references/account-routing.md` and follow §2–§4 with:
-- **target handle** = `substackHandle` from `get_creator_context` with **no** `brand` (your own Substack account: the
+- **target handle** = `substackHandle` from `whoami` (action `context`) with **no** `brand` (your own Substack account: the
   one that schedules lives today, and the primary host the modal offers);
 - **publications** = the host of every eligible show's `substackLiveUrl`; each must match an `adminOf` entry
   (`account-routing.md` §1: `<subdomain>.substack.com` or the publication's custom domain, `www.` ignored).

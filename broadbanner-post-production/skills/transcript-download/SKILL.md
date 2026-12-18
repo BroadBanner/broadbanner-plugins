@@ -1,6 +1,6 @@
 ---
 name: transcript-download
-description: "Capture a Substack live/podcast transcript via browser automation and store it in BroadBanner (D1) with the connector's save_transcript tool, deriving the episode slug, title, and date FROM THE DRAFT ITSELF. Use when the user provides a Substack draft URL for post-production, says 'download the transcript', 'grab the .txt', or 'process this live'. Captures the .txt text IN-PAGE — no ~/Downloads, no local files — so it works in local and remote Cowork. Second step of the post-production chain (after section-select). Production+ add-on (post_production_distribution)."
+description: "Capture a Substack live/podcast transcript via browser automation and store it in BroadBanner (D1) with the connector's transcript action save tool, deriving the episode slug, title, and date FROM THE DRAFT ITSELF. Use when the user provides a Substack draft URL for post-production, says 'download the transcript', 'grab the .txt', or 'process this live'. Captures the .txt text IN-PAGE — no ~/Downloads, no local files — so it works in local and remote Cowork. Second step of the post-production chain (after section-select). Production+ add-on (post_production_distribution)."
 metadata:
   requiresTool: post_production_distribution
 ---
@@ -8,7 +8,7 @@ metadata:
 # Transcript Download
 
 Capture a Substack video/podcast transcript via browser automation and **store it in
-BroadBanner (D1)** with the connector's `save_transcript` tool, **deriving the episode
+BroadBanner (D1)** with the connector's `transcript` (action `save`) tool, **deriving the episode
 slug, title, and date from the draft itself** — the post's own title and publish/schedule
 date. There is no local `broadbanner.config.json` or `pod-map.json` naming lookup; the
 draft is the source of truth for identity.
@@ -23,7 +23,7 @@ does not correct it, generate a review, or publish anything.
 > into the next session — the most common post-production failure. This skill instead
 > captures the `.txt` **text in-page** (the browser hands it to the agent directly) and
 > stores it in D1. Every later step — and any resumed run in a new session — reads it back
-> with `get_transcript`. The member can download it from the article page in the portal.
+> with `transcript` (action `get`). The member can download it from the article page in the portal.
 
 > **Section first.** On multi-section publications the draft should already be filed under
 > its series section (`section-select`, the orchestrator's Step 1) before you download.
@@ -36,14 +36,14 @@ Follow `../../references/preflight.md`: if this connector has the tools this ski
 carry on; if not, stop with "⚠️ Post-production is part of the **Production+** add-on
 (`post_production_distribution`). Add it from
 https://app.broadbanner.com/pricing/membership. Nothing was captured." Don't call
-`get_creator_context` just to check.
+`whoami` (action `context`) just to check.
 
 ## Inputs
 
 | Input                         | Required | Example                                                  | Notes                                                                 |
 | ----------------------------- | -------- | -------------------------------------------------------- | -------------------------------------------------------------------- |
 | `draftUrl`                    | Yes      | `https://sickofthis.substack.com/publish/post/192891809` | The Substack draft editor URL for the just-finished live             |
-| Resolved series context       | Yes      | `{ seriesId, seriesTitle, brandId, showId }`             | From the orchestrator's Step 0 (`get_show_roster`). Used only for staging path + reporting; NOT for slug/title/date. |
+| Resolved series context       | Yes      | `{ seriesId, seriesTitle, brandId, showId }`             | From the orchestrator's Step 0 (`transcript` (action `roster`)). Used only for staging path + reporting; NOT for slug/title/date. |
 
 **Do not ask for an episode number, short title, season/book number, or date.** They are
 derived from the draft in Step 4. If invoked standalone with only a URL and series name,
@@ -52,8 +52,8 @@ run the orchestrator's Step 0 resolution first (or accept the passed-in resolved
 ## Which browser: the one signed in to the draft's publication
 
 Read `../../references/account-routing.md` and follow §2–§4 before opening the draft (the post-production chain does
-this once in its Step 0c and reuses the match). Targets: probe for your own Substack handle (`get_creator_context`
-with no `brand`); only if no browser matches, probe once more for the brand's handle (`get_creator_context` with
+this once in its Step 0c and reuses the match). Targets: probe for your own Substack handle (`whoami` (action `context`)
+with no `brand`); only if no browser matches, probe once more for the brand's handle (`whoami` (action `context`) with
 `brand` = the resolved `brandId`). Either match must have the `draftUrl`'s host in `adminOf` (§1: `<subdomain>.substack.com`
 or the publication's custom domain). Open the draft in the
 matched browser (Chrome: `select_browser` the matched `deviceId`, then a tab of your own). No match → stop with §4's
@@ -183,12 +183,11 @@ From the captured post title and date, derive:
 
 ### Step 5: Store the raw transcript in BroadBanner (D1)
 
-Save the raw text with the connector's **`save_transcript`** tool, keyed by the resolved
+Save the raw text with the connector's **`transcript` (action `save`)** tool, keyed by the resolved
 series and the derived slug. Send the chunks from Step 3d **in order**:
 
 ```
-save_transcript({
-  seriesId:     "<seriesId>",          // from Step 0 resolution
+transcript({ action: "save", seriesId:     "<seriesId>",          // from Step 0 resolution
   episodeSlug:  "<episodeSlug>",       // Step 4
   showId:       "<showId>",            // if resolved; omit otherwise
   episodeTitle: "<episodeTitle>",
@@ -196,7 +195,7 @@ save_transcript({
   sourceUrl:    "<draftUrl>",
   rawText:      "<chunk 1>"            // first call: no append → replaces
 })
-save_transcript({ seriesId, episodeSlug, rawText: "<chunk 2>", append: true })
+transcript({ action: "save", seriesId, episodeSlug, rawText: "<chunk 2>", append: true })
 …                                      // one call per remaining chunk
 ```
 
@@ -235,8 +234,8 @@ line count (and the raw text itself, already in context).
 - **Capture hook stays empty:** re-arm the hook (Step 3a) and click **Download .txt**
   again; then use the DOM fallback. If both fail in an attended run, the user may paste
   the transcript text or upload the `.txt` into the conversation — store it with
-  `save_transcript` the same way. Never look for the file in `~/Downloads`.
-- **`save_transcript` fails:** transient/5xx → retry the same chunk up to 3× with backoff;
+  `transcript` (action `save`) the same way. Never look for the file in `~/Downloads`.
+- **`transcript` (action `save`) fails:** transient/5xx → retry the same chunk up to 3× with backoff;
   `413` → the transcript exceeds the ~900 KB cap (report it); `403` → the creator doesn't
   host the resolved series (re-check Step 0).
 - **Wrong page / login required:** stop immediately, explain, and ask the user to log in

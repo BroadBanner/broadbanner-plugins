@@ -24,7 +24,7 @@ post-CLI path — do **not** look for `.creds/`, `broadbanner.config.json`,
 ## Prerequisite: the BroadBanner connector
 
 This skill calls MCP tools from the **BroadBanner connector** (`mcp.broadbanner.com`):
-`get_creator_context`, `list_pending_clips`, `mark_substack_posted`.
+`whoami` (action `context`), `list_pending_clips`, `mark_substack_posted`.
 
 If those tools aren't available, the connector isn't added/connected. **Stop and report:**
 
@@ -40,7 +40,7 @@ Do not fall back to `.creds/` or the CLI — that path is retired.
 
 **`account: <brand>`** (a brand's managed account, e.g. the task body literally says `account: babm`):
 read `../../references/brand-account-release.md` now and follow it. It replaces the `brand` handling below:
-the handle comes from `get_creator_context.brandAccounts`, and every tool call passes `account`.
+the handle comes from `whoami({ action: "context" }).brandAccounts`, and every tool call passes `account`.
 
 Use a `brand` argument **only if the task or user explicitly handed you one** (e.g. the
 scheduled-task body literally says `brand: babm`). Then pass it to the tools in Steps 1–2
@@ -52,8 +52,8 @@ normal case. Do this; do not deviate:**
 - **NEVER infer or guess a brand from the clips' `podId`s.** Seeing that every pending
   clip happens to be `babm-afbc` is **not** a reason to set `brand: babm`. Adding a brand
   the task didn't give you is the single most common mistake here — do not do it.
-- Pass **no** `brand` to `list_pending_clips` **or** `get_creator_context`. You post under
-  the running identity's **default** `substackHandle` (what `get_creator_context` returns
+- Pass **no** `brand` to `list_pending_clips` **or** `whoami` (action `context`). You post under
+  the running identity's **default** `substackHandle` (what `whoami` (action `context`) returns
   with no brand) — e.g. a host identity posts to its own handle like `@nickparo`.
 
 **Why:** posting is per-identity. Each identity owns its own clip queue and its own
@@ -101,7 +101,7 @@ URL the composer fetches in-page — use it verbatim; do not rewrite or sign it.
 
 ## Step 2: Resolve the Substack account + select the browser
 
-Call **`get_creator_context`** (pass the same `brand` from Step 0 if set) →
+Call **`whoami` (action `context`)** (pass the same `brand` from Step 0 if set) →
 `{ substackHandle, brand, brands, pods, ... }`. You need `substackHandle` — the Substack
 account these clips post to. **With a brand, `substackHandle` is that brand's account**
 (e.g. `bannerandbackbone` for `babm`); without one it's the creator's default handle.

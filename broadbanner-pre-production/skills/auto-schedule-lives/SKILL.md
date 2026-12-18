@@ -22,7 +22,7 @@ Creator+) are unchanged — this add-on just runs them on a schedule.
 ## Step 0 — Entitlement preflight (advisory)
 
 This skill is declared `metadata.requiresTool: pre_production_assistant`. Before any
-work, call `get_creator_context` and, if it returns a capability summary
+work, call `whoami` (action `context`) and, if it returns a capability summary
 (`entitledTools` / `caps` / `tier`), confirm `pre_production_assistant` ∈
 `entitledTools` (or the `scheduling:auto` cap ∈ `caps`). If those fields are present
 and the entitlement is absent, stop with the CTA below. If the context omits them

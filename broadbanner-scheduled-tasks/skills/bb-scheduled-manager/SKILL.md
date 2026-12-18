@@ -195,7 +195,7 @@ have one; this fallback is for connector-only creators without a project folder.
 - **It's present** (a project set up with `banner-admin init`): the collector
   derives the brand-scoped template vars from it. Nothing extra to do.
 - **It's absent** (a creator on the connector / no-CLI path): the brand-scoped
-  vars come from the **MCP connector** instead. Call `get_creator_context` (the
+  vars come from the **MCP connector** instead. Call `whoami` (action `context`) (the
   BroadBanner connector tool) and note the creator's **brand slug**, **Substack
   username**, and any **series ids** — you'll pass them to the collector in Step 2.
   If the connector isn't connected, stop and tell the user to add it first
@@ -217,7 +217,7 @@ and do not need it:
 
 ```bash
 node "<SKILL_DIR>/scripts/collect-tasks.mjs" --project "<PROJECT_MOUNT_PATH>" \
-  --substack-username "<handle from get_creator_context>" \
+  --substack-username "<handle from whoami action context>" \
   # --brand-slug "<slug>"   # only if installing schedule-live for a single-brand workspace
 ```
 
@@ -532,7 +532,7 @@ See `references/spec-format.md` for the full frontmatter schema, the
 `cronExpression`-vs-`fireAt` rules, and the `{{VAR}}` list. Those vars resolve
 from `broadbanner.config.json` when it exists, otherwise from the collector's
 override flags (`--brand-slug`, `--substack-username`, `--basename`, …) — which
-this skill fills from the connector's `get_creator_context` on the no-CLI path.
+this skill fills from the connector's `whoami` (action `context`) on the no-CLI path.
 This engine bundles the **release pair** templates (`release-substack-text`,
 `release-substack-clips`, banner_blast/Core) in its own `references/templates/` — the
 default `--scaffold` source. The **auto-scheduling pair** (`schedule-substack-live`,

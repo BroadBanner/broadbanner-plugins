@@ -38,10 +38,10 @@ outputs forward as inputs. Each skill has its own `SKILL.md` — read that skill
 instructions when you reach its step.
 
 ```
-Step 0  Resolve the series (writing_session scopes → one get_show_roster)
+Step 0  Resolve the series (writing_session scopes → one transcript action roster)
 Step 1  section-select        → file the draft under the section named seriesTitle
 Step 2  transcript-download   → derive slug/title/date from the draft, download the .txt
-Step 3  transcript-correction → correct against the LIVE roster (get_show_roster)
+Step 3  transcript-correction → correct against the LIVE roster (transcript action roster)
 Step 4  episode-review        → generate review + social copy using effectiveArticleConfig
 Step 5  article-publish        → create_article → editable DRAFT in the portal
 ```
@@ -51,7 +51,7 @@ Step 5  article-publish        → create_article → editable DRAFT in the port
 ### Step 0a — Entitlement preflight (no call)
 
 Follow `../../references/preflight.md` before any browser work: if this connector has
-`writing_session` / `get_show_roster` / `create_article`, carry on; if not, stop with
+`writing_session` / `transcript` (action `roster`) / `create_article`, carry on; if not, stop with
 "⚠️ Post-production publishing is the **Production+** add-on
 (`post_production_distribution`). Add it from
 https://app.broadbanner.com/pricing/membership. Nothing was generated or published."
@@ -60,13 +60,13 @@ https://app.broadbanner.com/pricing/membership. Nothing was generated or publish
 
 1. `writing_session({ skill: "post-production", include: ["scopes"] })` → `scopes.series[]`
    (`id`, `title`, `brand_id`), every series this creator can file under, with titles.
-   (Older connector without it: fall back to `get_creator_context` + `get_show_roster` per
+   (Older connector without it: fall back to `whoami` (action `context`) + `transcript` (action `roster`) per
    `pods` id.)
 2. Match `seriesName` against `scopes.series[].title` **case-insensitively** (trim
    whitespace; ignore surrounding punctuation). Prefer an exact case-insensitive equality;
    fall back to a unique containment match only if no exact match exists.
 3. **Resolution outcomes:**
-   - **Exactly one match** → call `get_show_roster({ seriesId })` **once**, for that series.
+   - **Exactly one match** → call `transcript({ action: "roster", seriesId })` **once**, for that series.
      Capture `{ seriesId, seriesTitle, showId, brandId, primaryHost, hosts, guests,
      effectiveArticleConfig }` from its `roster` and carry all of it forward. This is the
      single source of truth for the rest of the run. It answers only for a series the member
@@ -85,7 +85,7 @@ https://app.broadbanner.com/pricing/membership. Nothing was generated or publish
      operator to disambiguate. Never guess.
 
 > The resolved roster's `showId` is the specific show instance for this review — pass it
-> through to `get_show_roster` re-calls (via `showId`) and to `create_article`
+> through to `transcript` (action `roster`) re-calls (via `showId`) and to `create_article`
 > (`showId`, so the portal ties the review to the correct show). If the roster carries no
 > `showId` (series-level only), fall back to `seriesId` everywhere and omit `showId` on
 > publish.
@@ -121,7 +121,7 @@ Never pick the publication-root entry; on no match, list the sections and stop.
 **Skill:** `../transcript-download/SKILL.md`
 
 **Purpose:** Capture the raw transcript `.txt` text **in-page** from the Substack draft and
-store it in D1 (`save_transcript`), **deriving the episode slug/title/date from the
+store it in D1 (`transcript` (action `save`)), **deriving the episode slug/title/date from the
 draft's own post title** — not from any local config. No `~/Downloads`, no local file.
 
 **Carry in:** `draftUrl`, resolved `{ seriesId, seriesTitle, brandId, showId }`.
@@ -133,7 +133,7 @@ draft's own post title** — not from any local config. No `~/Downloads`, no loc
 
 **Skill:** `../transcript-correction/SKILL.md`
 
-**Purpose:** Two-phase correction. Phase 0 calls `get_show_roster` for the resolved
+**Purpose:** Two-phase correction. Phase 0 calls `transcript` (action `roster`) for the resolved
 series/show and merges the **live** primary-host / host / guest names into BOTH the
 deterministic name-normalization pass AND the AI speaker-attribution pass — instead of
 relying only on the static `corrections-dictionary.json`. The self-learning dictionary
@@ -212,14 +212,14 @@ later step depends on. Then:
 | ---------------------- | ---------------------------------------------------------------- |
 | Step 1 (section)       | `draftUrl` + browser logged into Substack                        |
 | Step 2 (download)      | `draftUrl` + browser logged into Substack                        |
-| Step 3 (correction)    | the stored raw transcript — `get_transcript({ seriesId, episodeSlug, version: "raw" })` |
-| Step 4 (review)        | the stored corrected transcript — `get_transcript({ …, version: "corrected" })` |
+| Step 3 (correction)    | the stored raw transcript — `transcript({ action: "get", seriesId, episodeSlug, version: "raw" })` |
+| Step 4 (review)        | the stored corrected transcript — `transcript({ action: "get", …, version: "corrected" })` |
 | Step 5 (publish)       | the review markdown (in context) + `seriesId` / `showId` / `episodeSlug` |
 
 Because the transcript lives in D1, a resume works from **any** session or environment —
 local or remote — with nothing carried over on disk. If you don't know the `episodeSlug`,
 re-derive it from the draft's title (transcript-download Steps 1–2 and 4 only), then check
-`get_transcript` — if the raw text is already stored, skip the capture.
+`transcript` (action `get`) — if the raw text is already stored, skip the capture.
 
 ## Error handling
 

@@ -63,7 +63,7 @@ exactly the failure mode this plugin exists to prevent.
      it automatically.
    - **Connector-only / no-CLI** (no config): the `bb-scheduled-manager` skill
      pulls the brand slug + Substack handle from the MCP connector
-     (`get_creator_context`) and passes them to the collector — no config file
+     (`whoami` (action `context`)) and passes them to the collector — no config file
      needed. **All four templates are now connector-only** (the
      `schedule-substack-live` / `restream-schedule-live` pair no longer needs a
      `broadbanner.config.json` or a gateway token — the old CLI-initialized

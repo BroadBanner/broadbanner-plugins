@@ -22,7 +22,7 @@ Follow `../../references/preflight.md`: if this connector has the tools this ski
 carry on; if not, stop with "⚠️ Post-production is part of the **Production+** add-on
 (`post_production_distribution`). Add it from
 https://app.broadbanner.com/pricing/membership. Nothing was published." Don't call
-`get_creator_context` just to check.
+`whoami` (action `context`) just to check.
 
 ## Inputs
 
@@ -113,7 +113,7 @@ Call `create_article(...)`. On success it returns:
 So the member can download the transcript from the article page, link it:
 
 ```
-save_transcript({ seriesId: "<seriesId>", episodeSlug: "<episodeSlug>", articleId: "<id from create_article>" })
+transcript({ action: "save", seriesId: "<seriesId>", episodeSlug: "<episodeSlug>", articleId: "<id from create_article>" })
 ```
 
 Only `articleId` is sent — the stored raw/corrected text is untouched. Skip this step if

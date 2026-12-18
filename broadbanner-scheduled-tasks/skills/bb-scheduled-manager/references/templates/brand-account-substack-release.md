@@ -20,7 +20,7 @@ If the account above is empty or still reads as a placeholder, stop with one lin
 1. Invoke the `release-substack-text` skill from the `broadbanner-social-distribution` plugin with `account: {{BRAND_SLUG}}` (no `brand`).
 2. Then invoke the `release-substack-clips` skill from the same plugin with `account: {{BRAND_SLUG}}` (no `brand`).
 
-Each skill reads `references/brand-account-release.md`: the Substack handle is the brand account's (`get_creator_context.brandAccounts`), every tool call passes `account`, and posts due more than 7 days ago come back as `held` and are **never** posted by this task. Release held posts only when the member asks ("release held posts").
+Each skill reads `references/brand-account-release.md`: the Substack handle is the brand account's (`whoami({ action: "context" }).brandAccounts`), every tool call passes `account`, and posts due more than 7 days ago come back as `held` and are **never** posted by this task. Release held posts only when the member asks ("release held posts").
 
 ## Prerequisites
 

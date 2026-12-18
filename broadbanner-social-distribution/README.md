@@ -18,14 +18,14 @@ checks who is signed in again right before each Post and refuses on a mismatch
 | -------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
 | `substack-note`            | MCP connector (+ browser) | Post a text Note to Substack via browser automation, or queue an image note for Bluesky/Threads. Worker KV is SoT.             |
 | `substack-video-note`      | Local-only / technique ref | Post a Substack Note with a video clip via browser automation (fetches the clip from R2 in-page). Interactively reads/updates a tracker JSON; also the **browser-technique reference** reused by `release-substack-clips`. |
-| `release-substack-text`    | MCP connector (+ browser) | **Consumer (text).** Scheduled poller for web-composed text posts: calls the **BroadBanner MCP connector** (`list_pending_substack` / `get_creator_context` / `mark_substack_posted`) — **no local creds or config** — and posts each as a Substack Note via browser automation (reuses substack-note). Substack-only; Bluesky/Threads go via the Worker queue. Single self-contained task. |
-| `release-substack-clips`   | MCP connector (+ browser) | **Consumer (clips).** Scheduled poller for video clips — the MCP successor to the old `refill-clip-queue` + `drain-clip-queue` pair. Calls the connector (`list_pending_clips` / `get_creator_context` / `mark_substack_posted`) — **no local creds, config, or local queue** — and posts each clip as a Substack video Note (reuses substack-video-note's in-page R2 fetch + inject). Substack-only; caps 2/run. |
+| `release-substack-text`    | MCP connector (+ browser) | **Consumer (text).** Scheduled poller for web-composed text posts: calls the **BroadBanner MCP connector** (`list_pending_substack` / `whoami` (action `context`) / `mark_substack_posted`) — **no local creds or config** — and posts each as a Substack Note via browser automation (reuses substack-note). Substack-only; Bluesky/Threads go via the Worker queue. Single self-contained task. |
+| `release-substack-clips`   | MCP connector (+ browser) | **Consumer (clips).** Scheduled poller for video clips — the MCP successor to the old `refill-clip-queue` + `drain-clip-queue` pair. Calls the connector (`list_pending_clips` / `whoami` (action `context`) / `mark_substack_posted`) — **no local creds, config, or local queue** — and posts each clip as a Substack video Note (reuses substack-video-note's in-page R2 fetch + inject). Substack-only; caps 2/run. |
 
 > Live-stream scheduling (`substack-schedule-live`, `restream-schedule-live`) lives in the
 > sibling plugin **`broadbanner-live-production`** (Creator+ / `creator_workspace`), not here.
 
 **Brand accounts.** Both release skills take an explicit `account: <brand>` to release a brand's managed account
-queue under your own sign-in (owner or brand admin): the handle comes from `get_creator_context.brandAccounts`,
+queue under your own sign-in (owner or brand admin): the handle comes from `whoami({ action: "context" }).brandAccounts`,
 posts due more than 7 days ago are reported as held and never posted, and a personal `brand` run leaves out what
 the brand account holds. See `references/brand-account-release.md`; the scheduled task is
 `brand-account-substack-release` in `broadbanner-scheduled-tasks`.

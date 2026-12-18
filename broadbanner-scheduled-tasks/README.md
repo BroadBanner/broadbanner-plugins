@@ -96,5 +96,5 @@ pass `--templates-dir`).
 - A Cowork project to host the tasks. `broadbanner.config.json` at its root is
   **optional** — with it the collector derives brand-scoped vars automatically;
   without it (connector/no-CLI path) the skill supplies them from
-  `get_creator_context`.
+  `whoami` (action `context`).
 - `node` on PATH for the collector script (zero external dependencies).

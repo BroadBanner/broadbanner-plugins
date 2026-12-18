@@ -1,6 +1,6 @@
 ---
 name: episode-review
-description: "Generate a publication-ready review from a corrected transcript, using the show's SERVER-SOURCED editorial config. Use when the user wants to write the review, episode writeup, or post-show summary, or after transcript-correction in the post-production chain. Reads articleFormat / editorialVoice / articleLength and more from the BroadBanner MCP connector's get_show_roster effectiveArticleConfig (NOT local config), loads only the matching format + voice references, and produces the article markdown + social copy. Production+ add-on (post_production_distribution)."
+description: "Generate a publication-ready review from a corrected transcript, using the show's SERVER-SOURCED editorial config. Use when the user wants to write the review, episode writeup, or post-show summary, or after transcript-correction in the post-production chain. Reads articleFormat / editorialVoice / articleLength and more from the BroadBanner MCP connector's transcript action roster effectiveArticleConfig (NOT local config), loads only the matching format + voice references, and produces the article markdown + social copy. Production+ add-on (post_production_distribution)."
 metadata:
   requiresTool: post_production_distribution
 ---
@@ -9,7 +9,7 @@ metadata:
 
 Generate a publication-ready review from a corrected transcript. This skill reads the
 show's **server-sourced** editorial config — the `effectiveArticleConfig` block from the
-BroadBanner MCP connector's `get_show_roster` — to determine the review format and
+BroadBanner MCP connector's `transcript` (action `roster`) — to determine the review format and
 editorial voice, loads only the relevant references, and produces the complete review
 document plus social distribution copy.
 
@@ -24,7 +24,7 @@ Follow `../../references/preflight.md`: if this connector has the tools this ski
 carry on; if not, stop with "⚠️ Post-production is part of the **Production+** add-on
 (`post_production_distribution`). Add it from
 https://app.broadbanner.com/pricing/membership. Nothing was written." Don't call
-`get_creator_context` just to check.
+`whoami` (action `context`) just to check.
 
 ## Step 0.5 — Load personality
 
@@ -46,15 +46,15 @@ step in this plugin).
 
 | Input                    | Required | Example                                             | Notes                                                            |
 | ------------------------ | -------- | --------------------------------------------------- | --------------------------------------------------------------- |
-| Corrected transcript     | Yes      | `transcriptId` (or the text already in context)     | Stored in D1 by transcript-correction; read with `get_transcript` |
-| Resolved series + roster | Yes      | `{ seriesId, seriesTitle, primaryHost, hosts[], guests[], effectiveArticleConfig }` | From the orchestrator's Step 0 (`get_show_roster`) |
+| Corrected transcript     | Yes      | `transcriptId` (or the text already in context)     | Stored in D1 by transcript-correction; read with `transcript` (action `get`) |
+| Resolved series + roster | Yes      | `{ seriesId, seriesTitle, primaryHost, hosts[], guests[], effectiveArticleConfig }` | From the orchestrator's Step 0 (`transcript` (action `roster`)) |
 | `episodeSlug`            | Yes      | `e12-surveillance-capitalism-and-you`               | For the output filename                                          |
 | `episodeTitle`           | Rec.     | `Palantalk | E12 - Surveillance Capitalism and You` | The draft's title (SEO title source)                            |
 | `episodeDate`            | Rec.     | `2026-03-31`                                        | For the SEO title / date suffix; default today if unknown        |
 
 If the user just ran transcript-correction, carry these forward. If the corrected text
 isn't in context (a resumed run or new session), read it back with
-`get_transcript({ transcriptId, version: "corrected" })` — or by `seriesId` +
+`transcript({ action: "get", transcriptId, version: "corrected" })` — or by `seriesId` +
 `episodeSlug` — following `nextOffset` until it's null. Never depend on a local
 transcript file.
 
@@ -63,7 +63,7 @@ transcript file.
 ### Step 1: Resolve the editorial config (server-sourced)
 
 Use the `effectiveArticleConfig` from the resolved roster (the orchestrator already fetched
-it; if you don't have it, call `get_show_roster({ showId })` / `({ seriesId })` and read
+it; if you don't have it, call `transcript({ action: "roster", showId })` / `({ seriesId })` and read
 `roster.effectiveArticleConfig`). Extract:
 
 - `articleFormat` → the structural template tag (`summary` | `narrative` | `book-review` | …)

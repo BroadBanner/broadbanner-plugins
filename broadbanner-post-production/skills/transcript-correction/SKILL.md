@@ -1,6 +1,6 @@
 ---
 name: transcript-correction
-description: "Correct and clean a raw Substack transcript against the LIVE roster of who was in the room — fix names, attribute speakers, remove filler, structure for readability. Use when the user wants to correct/clean a transcript, or after transcript-download in the post-production chain. Pulls the primary-host/host/guest names from the connector's get_show_roster and merges them into BOTH the deterministic name pass AND the AI speaker-attribution pass, so real names win over the static dictionary. Self-learning dictionary preserved. Production+ add-on (post_production_distribution)."
+description: "Correct and clean a raw Substack transcript against the LIVE roster of who was in the room — fix names, attribute speakers, remove filler, structure for readability. Use when the user wants to correct/clean a transcript, or after transcript-download in the post-production chain. Pulls the primary-host/host/guest names from the connector's transcript action roster and merges them into BOTH the deterministic name pass AND the AI speaker-attribution pass, so real names win over the static dictionary. Self-learning dictionary preserved. Production+ add-on (post_production_distribution)."
 metadata:
   requiresTool: post_production_distribution
 ---
@@ -23,7 +23,7 @@ speaker labels, and domain terms. Most fixes are deterministic, so we split the 
 
 **What's new vs. the legacy episode-pipeline correction:** the primary-host, co-host, and
 guest names for THIS show are no longer guessed from a static config or dictionary — they
-come **live** from `get_show_roster`. Those real names are merged into both passes, so a
+come **live** from `transcript` (action `roster`). Those real names are merged into both passes, so a
 guest who has never appeared before is still spelled and attributed correctly. The
 self-learning dictionary append is preserved for genuinely new recurring misspellings.
 
@@ -33,13 +33,13 @@ Follow `../../references/preflight.md`: if this connector has the tools this ski
 carry on; if not, stop with "⚠️ Post-production is part of the **Production+** add-on
 (`post_production_distribution`). Add it from
 https://app.broadbanner.com/pricing/membership. Nothing was corrected." Don't call
-`get_creator_context` just to check.
+`whoami` (action `context`) just to check.
 
 ## Inputs
 
 | Input             | Required | Example                                             | Notes                                                            |
 | ----------------- | -------- | --------------------------------------------------- | --------------------------------------------------------------- |
-| `transcriptId`    | Yes      | `3f2c…` (or `seriesId` + `episodeSlug`)             | The D1 transcript transcript-download stored (`get_transcript`)  |
+| `transcriptId`    | Yes      | `3f2c…` (or `seriesId` + `episodeSlug`)             | The D1 transcript transcript-download stored (`transcript` (action `get`))  |
 | Resolved series   | Yes      | `{ seriesId, showId, seriesTitle }`                 | From the orchestrator's Step 0 (or pass `seriesName` to resolve) |
 | Roster (optional) | No       | `{ primaryHost, hosts[], guests[] }`                | If the orchestrator already fetched it, reuse it — else Phase 0 fetches |
 | `episodeTitle`    | Rec.     | `Palantalk | E12 - Surveillance Capitalism and You` | For the corrected-transcript header                              |
@@ -47,7 +47,7 @@ https://app.broadbanner.com/pricing/membership. Nothing was corrected." Don't ca
 
 If the user just ran transcript-download, carry these forward — nothing needs re-asking.
 The raw text may already be in context from the download step; if not (a resumed run, a
-new session), read it back with `get_transcript({ transcriptId, version: "raw" })`,
+new session), read it back with `transcript({ action: "get", transcriptId, version: "raw" })`,
 calling again with `offset: nextOffset` until `nextOffset` is null.
 
 > **D1 is the source of truth, not a file.** Local paths below (`/tmp/post-production/…`)
@@ -59,11 +59,11 @@ calling again with `offset: nextOffset` until `nextOffset` is null.
 
 ### Phase 0: Fetch the live roster (the key change)
 
-Call `get_show_roster` for the resolved show — **prefer `showId`** if you have it,
+Call `transcript` (action `roster`) for the resolved show — **prefer `showId`** if you have it,
 otherwise `seriesId`:
 
 ```
-get_show_roster({ showId })      // or { seriesId }
+transcript({ action: "roster", showId })      // or { seriesId }
 ```
 
 From `roster` extract, as `{ id, name, displayName }` objects:
@@ -74,7 +74,7 @@ From `roster` extract, as `{ id, name, displayName }` objects:
 
 Build a **roster name set** = the `name` (and `displayName`, if different) of every person
 in `primaryHost` + `hosts` + `guests`. These are the ground-truth spellings for this
-episode. If `get_show_roster` returns an authorization error, stop — the session isn't
+episode. If `transcript` (action `roster`) returns an authorization error, stop — the session isn't
 entitled (there's no local fallback roster). If it says the show or series wasn't found, the
 member doesn't host it: stop with "You don't host this show, so I can't read its roster." If it returns an empty roster (no hosts/guests
 recorded), fall back to dictionary-only correction and flag it in the report.
@@ -83,7 +83,7 @@ recorded), fall back to dictionary-only correction and flag it in the report.
 
 This phase is instant and costs nothing. Run it first, always.
 
-0. **Write a scratch working copy** of the raw text (from context or `get_transcript`) to
+0. **Write a scratch working copy** of the raw text (from context or `transcript` (action `get`)) to
    `/tmp/post-production/<seriesId>_<episodeSlug>.txt` — this is `<transcriptPath>` below.
 
 1. **Build an ephemeral roster overlay dictionary.** For each roster person, generate the
@@ -193,11 +193,11 @@ Date: [episodeDate]
 commentary; don't fix natural-speech grammar; don't remove profanity (intentional in
 these shows); don't over-polish.
 
-4. **Store the corrected transcript in D1** with `save_transcript`, same key as the raw:
+4. **Store the corrected transcript in D1** with `transcript` (action `save`), same key as the raw:
 
    ```
-   save_transcript({ seriesId, episodeSlug, correctedText: "<part 1>" })          // replaces
-   save_transcript({ seriesId, episodeSlug, correctedText: "<part 2>", append: true })
+   transcript({ action: "save", seriesId, episodeSlug, correctedText: "<part 1>" })          // replaces
+   transcript({ action: "save", seriesId, episodeSlug, correctedText: "<part 2>", append: true })
    …
    ```
 
@@ -250,7 +250,7 @@ roster/speaker names, flagged sections.
 
 ## Error handling
 
-- **`get_show_roster` authorization error:** stop — the session isn't entitled to
+- **`transcript` (action `roster`) authorization error:** stop — the session isn't entitled to
   `post_production_distribution`. No local roster fallback.
 - **Empty roster:** correct with the base dictionary only and flag prominently that
   attribution wasn't roster-anchored — the operator should verify speaker names.
@@ -259,7 +259,7 @@ roster/speaker names, flagged sections.
 - **Transcript too short or empty:** report and stop — the download may have failed.
 - **Dictionary file missing:** the script errors clearly. The base dictionary lives at
   `references/corrections-dictionary.json` relative to this skill.
-- **`save_transcript` fails:** transient/5xx → retry that part up to 3×; `413` → over the
+- **`transcript` (action `save`) fails:** transient/5xx → retry that part up to 3×; `413` → over the
   ~900 KB cap (report); `403` → the creator doesn't host the series. The corrected text is
   still in context, so episode-review can proceed — but report that it isn't stored.
 

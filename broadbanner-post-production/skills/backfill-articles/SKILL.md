@@ -22,7 +22,7 @@ Follow `../../references/preflight.md`: if this connector has the tools this ski
 carry on; if not, stop with "⚠️ Backfilling articles is part of the **Production+** add-on
 (`post_production_distribution`). Add it from
 https://app.broadbanner.com/pricing/membership. Nothing was imported." Don't call
-`get_creator_context` just to check.
+`whoami` (action `context`) just to check.
 
 ## Inputs
 
@@ -42,7 +42,7 @@ because nothing is changed). Never switch Substack accounts or sign out.
 
 Call `writing_session({ skill: "backfill-articles", include: ["scopes"] })` once → `scopes`
 (`series[]` with titles, `brands[]`, `defaultBrandId`). (Older connector: fall back to
-`get_creator_context` + `get_show_roster` per `pods` id; a "not found" from it means the
+`whoami` (action `context`) + `transcript` (action `roster`) per `pods` id; a "not found" from it means the
 member doesn't host that series: skip it, never retry.)
 
 - **A `seriesName` was given:** match it case-insensitively against `scopes.series[].title`.

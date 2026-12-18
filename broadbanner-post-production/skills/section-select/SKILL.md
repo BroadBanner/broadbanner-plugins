@@ -12,7 +12,7 @@ so the post is filed under the right series before any downstream step (transcri
 download, correction, review, publish). This is the connector-based successor to the
 retired `broadbanner-episode-pipeline/section-select` skill, which matched the section
 against `broadbanner.config.json shows[<pod-id>].displayName`. There is no local config
-here — the match key is the **live `seriesTitle`** returned by `get_show_roster`.
+here — the match key is the **live `seriesTitle`** returned by `transcript` (action `roster`).
 
 ## Why this skill exists
 
@@ -35,14 +35,14 @@ Follow `../../references/preflight.md`: if this connector has the tools this ski
 carry on; if not, stop with "⚠️ Post-production is part of the **Production+** add-on
 (`post_production_distribution`). Add it from
 https://app.broadbanner.com/pricing/membership. Nothing was changed." Don't call
-`get_creator_context` just to check.
+`whoami` (action `context`) just to check.
 
 ## Inputs
 
 | Input                   | Required | Example                                                  | Notes                                                                      |
 | ----------------------- | -------- | -------------------------------------------------------- | ------------------------------------------------------------------------- |
 | `draftUrl`              | Yes      | `https://sickofthis.substack.com/publish/post/215673973` | The Substack draft editor URL                                              |
-| Resolved series context | Yes      | `{ seriesId, seriesTitle, brandId }`                     | From the orchestrator's Step 0 (`get_show_roster`). `seriesTitle` is the match key. |
+| Resolved series context | Yes      | `{ seriesId, seriesTitle, brandId }`                     | From the orchestrator's Step 0 (`transcript` (action `roster`)). `seriesTitle` is the match key. |
 
 If invoked standalone with only a URL and a typed series name, run the orchestrator's
 Step 0 resolution first (`writing_session` `scopes` → match the typed name to a series
@@ -53,8 +53,8 @@ section is named after.
 ## Which browser: the one signed in to the draft's publication
 
 Read `../../references/account-routing.md` and follow §2–§4 before opening the draft (the post-production chain does
-this once in its Step 0c and reuses the match). Targets: probe for your own Substack handle (`get_creator_context`
-with no `brand`); only if no browser matches, probe once more for the brand's handle (`get_creator_context` with
+this once in its Step 0c and reuses the match). Targets: probe for your own Substack handle (`whoami` (action `context`)
+with no `brand`); only if no browser matches, probe once more for the brand's handle (`whoami` (action `context`) with
 `brand` = the resolved `brandId`). Either match must have the `draftUrl`'s host in `adminOf` (§1: `<subdomain>.substack.com`
 or the publication's custom domain). Open the draft in the
 matched browser (Chrome: `select_browser` the matched `deviceId`, then a tab of your own). No match → stop with §4's
