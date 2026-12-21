@@ -165,6 +165,8 @@ still applies.
 
 `article_check_save({ articleId, kind: "editorial", revision, summary, model, findings, resolves, mode, runContext })`
 
+- A **published** article with an unpublished update: the pack is of the update
+  (`target.pendingVersion`); send it back as `pendingVersion` (filled in from this chat's pack).
 - `runContext`: `subagent` in a fresh chat or as a subagent, `inline` inside the writing
   chat (shown as "Not independently checked"). See `references/personality.md` §7.
 

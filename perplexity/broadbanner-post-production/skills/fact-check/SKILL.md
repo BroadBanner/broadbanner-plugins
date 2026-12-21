@@ -250,6 +250,10 @@ counts toward the verdict). **Do not re-file** an open finding that still applie
 `article_check_save({ articleId, revision, summary, stats, model, findings, resolves, mode,
 runContext, personality, sourceRatings, ledger })`
 
+- A **published** article with an unpublished update: the pack's `target.pendingVersion` is set
+  and the pack is of the update's text. Send it back as `pendingVersion` (the connector fills it
+  in from this chat's pack). Tell the member the check is of the update, which goes live only
+  when they press **Publish update**.
 - `runContext`: `subagent` when this check runs in its own fresh chat or as a subagent (the
   normal case), `inline` when it ran inside the writing chat (shown as "Not independently
   checked"). See `references/personality.md` §7.

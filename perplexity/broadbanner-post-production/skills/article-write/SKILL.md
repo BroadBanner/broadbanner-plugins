@@ -22,6 +22,10 @@ creator's edit-and-publish is the signal that improves the next draft.
 - **Never publish.** Every article this skill creates is a DRAFT. `update_article` cannot
   change status, and you must not ask another tool to. Always end by telling the user to
   edit and publish in the portal.
+- **A published article is never changed live.** Revising one saves an unpublished update
+  (`pending.version` in the reply; `get_article` returns its text as `pending`: revise that,
+  not the live `article`). Tell the member readers still see the published version until they
+  press **Publish update** on the article's page, and that their Substack post needs the new text too.
 - **Never copy exemplar facts.** Exemplars teach voice, structure and rhythm. Their
   claims, quotes, numbers and events belong to other pieces — do not reuse them.
 - **Never invent facts, quotes, or sources.** Unverified claims about current events are
