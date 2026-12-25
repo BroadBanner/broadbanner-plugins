@@ -26,9 +26,10 @@ look for `.creds/`, `broadbanner.config.json`, `~/.broadbanner/`, or `banner-bla
 ## Prerequisite: the BroadBanner connector
 
 This skill calls MCP tools from the **BroadBanner connector** (`mcp.broadbanner.com`):
-`whoami` (action `context`), `list_pending_substack`, `mark_substack_posted`.
+`whoami` (action `context`) and `post_queue` (actions `pending` and `mark`, channel `substack`).
 
-If those tools aren't available, the connector isn't added/connected. **Stop and report:**
+If a tool isn't available, or its `action` or `channel` list lacks one of those, the connector isn't
+added/connected (or the account has no BannerBlast). **Stop and report:**
 
 > The BroadBanner connector isn't connected. In Cowork: Settings → Connectors → Add
 > custom connector → `https://mcp.broadbanner.com/mcp` → sign in (WorkOS) with your
@@ -48,8 +49,8 @@ no `account`.
 
 ## Step 1: List pending posts
 
-Call the **`list_pending_substack`** tool with **`releaseRun: true`** (once, here at the start of
-the run; it records that this run checked in, so the member's BannerBlast Queue can show when
+Call **`post_queue({ action: "pending", channel: "substack", releaseRun: true })`** (`releaseRun` once,
+here at the start of the run; it records that this run checked in, so the member's BannerBlast Queue can show when
 Substack posts were last picked up). It returns
 `{ posts: [ { id, text, created_at, imageUrl?, altText? } ] }` for the signed-in creator.
 
@@ -194,9 +195,9 @@ click Post against an unrendered upload.
 
 ### 3b. Mark released (MCP tool)
 
-- **On success:** call **`mark_substack_posted`** with `{ trackerId: "<id>", status: "posted" }`.
+- **On success:** call `post_queue({ action: "mark", channel: "substack", trackerId: "<id>", status: "posted" })`.
 - **On failure** (post never confirmed, *after* the anti-duplicate profile re-check): call
-  **`mark_substack_posted`** with `{ trackerId: "<id>", status: "failed", error: "<short reason>" }`
+  `post_queue({ action: "mark", channel: "substack", trackerId: "<id>", status: "failed", error: "<short reason>" })`
   so it isn't retried forever.
 
 Then proceed to the next post. The browser stays selected across iterations.

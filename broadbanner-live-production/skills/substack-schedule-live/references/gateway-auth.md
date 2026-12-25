@@ -16,13 +16,13 @@ carried by the creator's connector session, not a file in the workspace.
 
 | Tool                     | Args                                                                                     | Returns                                                             |
 | ------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `list_schedulable_shows` | none                                                                                     | `{ generatedAt, shows: [...], _fetch: { cfCacheStatus, age, cfRay } }` — the `GET /v1/shows` envelope verbatim, served fresh each call (Data-Worker KV + CF edge cache bypassed server-side). |
-| `set_show_schedule`      | `{ showId, schedule_state?, substack_livestream_url?, restream_stream_key? }` (any subset) | `{ ok, changed }`                                                  |
-| `set_show_cohost_invite` | `{ showId, contributorId, junction: "hosts"\|"guests", cohostInviteUrl: string\|null }`  | `{ ok, changed }`                                                  |
+| `live_schedule` (action `list`) | none                                                                                     | `{ generatedAt, shows: [...], _fetch: { cfCacheStatus, age, cfRay } }` — the `GET /v1/shows` envelope verbatim, served fresh each call (Data-Worker KV + CF edge cache bypassed server-side). |
+| `live_schedule` (action `set_schedule`) | `{ showId, schedule_state?, substack_livestream_url?, restream_stream_key? }` (any subset) | `{ ok, changed }`                                                  |
+| `live_schedule` (action `set_cohost_invite`) | `{ showId, contributorId, junction: "hosts"\|"guests", cohostInviteUrl: string\|null }`  | `{ ok, changed }`                                                  |
 
 `changed: false` is success — the row already matched what you sent.
 
-### `list_schedulable_shows`
+### `live_schedule` (action `list`)
 
 Replaces the old `curl .../shows?fresh=1&_cb=...` snapshot read plus its
 temp-file/header-dump machinery. Each call is authoritative (no local file to go
@@ -32,7 +32,7 @@ D1 `schedule_state` column), `substackLivestreamUrl`, nested
 `hasRestreamKey` and `restreamKeyTail`, and `restreamKey` is masked (`••••a1b2`). Use `_fetch.cfCacheStatus` / `_fetch.age` /
 `_fetch.cfRay` for the freshness-gate abort diagnostic (see SKILL.md Step 0).
 
-### `set_show_schedule`
+### `live_schedule` (action `set_schedule`)
 
 Replaces `PATCH /v1/shows/:id`. Partial update — omitted fields are left alone.
 Fields (snake_case):
@@ -47,7 +47,7 @@ The pre-0016 columns `substack_live_url` / `livestream_link` are retired —
 senders MUST use `substack_livestream_url`. A bad field name returns an
 `invalid_field`-class error.
 
-### `set_show_cohost_invite`
+### `live_schedule` (action `set_cohost_invite`)
 
 Replaces `PATCH /v1/shows/:id/{hosts,guests}/:contributor_id`. Sets a single
 field, `cohost_invite_url`. Pass `cohostInviteUrl: null` to clear it (the
@@ -69,7 +69,7 @@ to build, because there is no HTTP call from the skill.
   There is no fallback.
 - **Request-shape error** (`invalid_field`, `not_found` on a show) → fail loud
   for that show; retry can't fix a bad request. Continue to the next show.
-- **Junction `not_found`** on `set_show_cohost_invite` → the cohost's junction
+- **Junction `not_found`** on `live_schedule` (action `set_cohost_invite`) → the cohost's junction
   row hasn't been mirrored yet by the reconcile cron. Skip that one cohost,
   continue; a re-run after the next reconcile cycle succeeds.
 

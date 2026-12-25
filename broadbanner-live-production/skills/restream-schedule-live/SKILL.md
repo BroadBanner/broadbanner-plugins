@@ -7,7 +7,7 @@ metadata:
 
 # Restream Schedule Live
 
-Schedule upcoming podcast live streams as Restream events using show data served by the **BroadBanner MCP connector** (server `broadbanner`). This skill automates the Restream Studio event scheduling flow — finding the draft event by show title, updating the title and date/time, pairing the correct Substack streaming channel, and clicking Schedule. After scheduling, it writes the event state back to D1 via the `upsert_restream_event` connector tool.
+Schedule upcoming podcast live streams as Restream events using show data served by the **BroadBanner MCP connector** (server `broadbanner`). This skill automates the Restream Studio event scheduling flow — finding the draft event by show title, updating the title and date/time, pairing the correct Substack streaming channel, and clicking Schedule. After scheduling, it writes the event state back to D1 via the `restream_events` (action `upsert`) connector tool.
 
 This skill authenticates **only through the MCP connector**, which the creator has authorized via OAuth — there is no token file, no config file, no mount, and no request signing. The connector's scheduling tools fail closed: a session that neither **hosts the series** (a creator with the Creator Workspace → `shows:self-write`) nor holds a **brand-admin/super-admin** role gets an authorization error. If a tool call fails that way, stop and report — there is no direct-API fallback to route around it.
 
@@ -20,7 +20,7 @@ a failure, only counted in one line):
 
 | Scope (how people say it) | Covers |
 | --- | --- |
-| `account: <id>` — an id from `get_restream_workspaces` (`sotsp`, `babm`, …); "SOTSP restream", "SOTSP and TFL", "Sick of This Shit" → `sotsp`; "BABM restream", "Banner and Backbone" → `babm` | shows whose series sits in a workspace of that account (all its workspaces: `sotsp` = Sots **and** Time For Life, which also holds `babm-pv`) |
+| `account: <id>` — an id from `restream_events` (action `workspaces`) (`sotsp`, `babm`, …); "SOTSP restream", "SOTSP and TFL", "Sick of This Shit" → `sotsp`; "BABM restream", "Banner and Backbone" → `babm` | shows whose series sits in a workspace of that account (all its workspaces: `sotsp` = Sots **and** Time For Life, which also holds `babm-pv`) |
 | `browser: chrome` / `browser: builtin` — "the Chrome lane", "the built-in browser lane" | shows whose account routes to that browser |
 
 Scope by **account**, never by series prefix: "BABM restream" does not include `babm-pv`,
@@ -39,12 +39,12 @@ All data access goes through these tools — there is no `curl`, no `API_BASE`, 
 
 | Tool                     | Args                                                                                      | Replaces                                                                                                                              |
 | ------------------------ | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `list_schedulable_shows` | `{ states: ["substack_scheduled","restream_paired","restream_scheduled"] }`               | `GET /v1/shows` **filtered server-side** to those states. Returns `{ generatedAt, shows: [...matching], _fetch: { cfCacheStatus, totalShows, returnedShows, age, cfRay } }`, served fresh each call. **Always pass `states`** — the unfiltered org-wide snapshot is ~600 KB and overflows the tool-result cap. |
-| `get_restream_workspaces`| none                                                                                      | `GET /v1/restream-workspaces`. Returns `{ accounts: [{ id, displayName, workspaces: [{ workspaceName, displayName, isDefault, podIds }] }] }` verbatim. `workspaces[].displayName` is the label shown in the Restream Studio left sidebar. |
-| `list_restream_events`   | `{ workspace?, event_status? }`                                                           | `GET /v1/restream-events`. Returns `{ restream_events: [...] }`. **Courtesy/informational only** — never a scheduling gate.          |
-| `upsert_restream_event`  | `{ showId, publication, event_status, event_id, scheduled_at, workspace? }`               | `PATCH /v1/restream-events/:show_id`. The tool sets `X-Actor: skill:restream-schedule-live`, `X-Publication`, and the `workspace` query param FOR you. |
+| `live_schedule` (action `list`) | `{ states: ["substack_scheduled","restream_paired","restream_scheduled"] }`               | `GET /v1/shows` **filtered server-side** to those states. Returns `{ generatedAt, shows: [...matching], _fetch: { cfCacheStatus, totalShows, returnedShows, age, cfRay } }`, served fresh each call. **Always pass `states`** — the unfiltered org-wide snapshot is ~600 KB and overflows the tool-result cap. |
+| `restream_events` (action `workspaces`) | none                                                                                      | `GET /v1/restream-workspaces`. Returns `{ accounts: [{ id, displayName, workspaces: [{ workspaceName, displayName, isDefault, podIds }] }] }` verbatim. `workspaces[].displayName` is the label shown in the Restream Studio left sidebar. |
+| `restream_events` (action `list`) | `{ workspace?, event_status? }`                                                           | `GET /v1/restream-events`. Returns `{ restream_events: [...] }`. **Courtesy/informational only** — never a scheduling gate.          |
+| `restream_events` (action `upsert`) | `{ showId, publication, event_status, event_id, scheduled_at, workspace? }`               | `PATCH /v1/restream-events/:show_id`. The tool sets `X-Actor: skill:restream-schedule-live`, `X-Publication`, and the `workspace` query param FOR you. |
 
-**Passing `publication` and `workspace` to `upsert_restream_event`:**
+**Passing `publication` and `workspace` to `restream_events` (action `upsert`):**
 
 - `publication` is the `X-Publication` id (e.g. `sotsp`, `babm`, `lr`). **Required.** Derive it deterministically as the **prefix of the show's `seriesId` before the first hyphen** — `sotsp-im` → `sotsp`, `babm-afbc` → `babm`, `lr-lr` → `lr`. This holds for every series in the ecosystem (the seriesId is always `<publicationId>-<slug>`). Do NOT use the `brand` field for this.
 - `workspace` is the Restream workspace name. **OMIT it entirely when the show's workspace is the account default** (the `isDefault` case) — do NOT pass an empty string. Pass a workspace name only for a non-default workspace.
@@ -144,13 +144,13 @@ Scheduling state lives in D1's `restream_events` table, reached through the conn
 
 **Row identity is `(show_id, restream_workspace)`** — a single show can have a row per workspace because each Restream workspace carries its own **API** OAuth credential set on the server side (the SOTSP account's `sots` and `tfl` workspaces are the canonical example). When the user's Restream account has no workspace selector at all, the workspace is `null` and there's exactly one row per show.
 
-The account → workspace → pod-id catalog comes from `get_restream_workspaces` (no arguments). The response is account-oriented — `accounts[i]` is a Restream account (1:1 with networks), each with its `workspaces[]` and per-workspace `podIds[]`. Look up a series by walking `accounts[].workspaces[].podIds[]`: the matching workspace's `workspaceName` is the D1/API identity (the `workspace` arg), and its `displayName` is the **sidebar label** you click in the browser (Step 1.5). When `isDefault` is true, **omit the `workspace` arg** on `upsert_restream_event`; Restream's API treats single-workspace accounts as not requiring it. For multi-workspace accounts, each workspace must be queried independently (one `list_restream_events({ workspace })` per workspace).
+The account → workspace → pod-id catalog comes from `restream_events` (action `workspaces`) (no arguments). The response is account-oriented — `accounts[i]` is a Restream account (1:1 with networks), each with its `workspaces[]` and per-workspace `podIds[]`. Look up a series by walking `accounts[].workspaces[].podIds[]`: the matching workspace's `workspaceName` is the D1/API identity (the `workspace` arg), and its `displayName` is the **sidebar label** you click in the browser (Step 1.5). When `isDefault` is true, **omit the `workspace` arg** on `restream_events` (action `upsert`); Restream's API treats single-workspace accounts as not requiring it. For multi-workspace accounts, each workspace must be queried independently (one `restream_events({ action: "list", workspace })` per workspace).
 
 > **One browser session covers every workspace of ONE account.** The per-workspace credential split above is an API/server concern only. Each Restream **account** is signed in in its own browser (`../../references/browser-routing.md`). Within that browser, the Restream login lists **all** of that account's workspaces in the left sidebar, and one Restream Studio tab can switch between them in-app. Do not log out/in, open another Chrome profile, or open a separate tab per workspace — switch in the sidebar (Step 1.5).
 
 > The catalog lives in D1's `restream_accounts` + `restream_workspaces` + `pods.restream_workspace_id` (D1 migs 0027 + 0028) — adding a new account, workspace, or series assignment is a SQL change, no skill edit + redeploy. The legacy `references/restream-workspaces.json` is retained in-repo only as historical reference.
 
-**Read path** — `list_restream_events({ workspace })` returns the workspace's rows; an optional `event_status` narrows by status. This is a read of the D1 cache, **not** an authoritative source for "is this event already scheduled" — Step 0 explicitly does not use this tool as a pre-flight filter (see the warning in Step 0). Treat any read here as informational. The response shape:
+**Read path** — `restream_events({ action: "list", workspace })` returns the workspace's rows; an optional `event_status` narrows by status. This is a read of the D1 cache, **not** an authoritative source for "is this event already scheduled" — Step 0 explicitly does not use this tool as a pre-flight filter (see the warning in Step 0). Treat any read here as informational. The response shape:
 
 ```json
 {
@@ -174,7 +174,7 @@ The account → workspace → pod-id catalog comes from `get_restream_workspaces
 }
 ```
 
-**Write path** — `upsert_restream_event(...)` upserts a row. If no row exists for the (show_id, workspace) pair, the server INSERTs; otherwise UPDATE only the fields you pass. Workspace is identity, not a payload field — the tool applies it as the `workspace` query param (or omits it for the default case). After successfully scheduling on Restream, call the tool with `event_status: "scheduled"`, `event_id`, and `scheduled_at`.
+**Write path** — `restream_events({ action: "upsert", … })` upserts a row. If no row exists for the (show_id, workspace) pair, the server INSERTs; otherwise UPDATE only the fields you pass. Workspace is identity, not a payload field — the tool applies it as the `workspace` query param (or omits it for the default case). After successfully scheduling on Restream, call the tool with `event_status: "scheduled"`, `event_id`, and `scheduled_at`.
 
 **Allowed write fields for this skill** (the tool sends `X-Actor: skill:restream-schedule-live`, which the Data Worker constrains server-side to these three):
 
@@ -197,7 +197,9 @@ schedule: either the live-scheduling cap is present (`shows:self-write` — a cr
 **Creator Workspace** who hosts the series — or admin `shows:write`) **or** `isAdmin`
 (brand/super admin). If those fields are present and none holds, stop **before** any browser
 work with the CTA below. If the context omits the fields (older connector), proceed — the
-scheduling tools fail closed as the backstop.
+scheduling tools fail closed as the backstop. `live_schedule` must list the action `list`, and
+`restream_events` the actions `workspaces`, `list` and `upsert`; a missing tool or action means the
+same as a missing cap: stop before any browser work.
 
 > ⚠️ Live scheduling needs the **Creator Workspace** (`creator_workspace`, Creator+) and you
 > must host the series — or a brand/super-admin role. Your account isn't authorized yet — add
@@ -205,9 +207,9 @@ scheduling tools fail closed as the backstop.
 
 ### Step 0: Load show data and run the freshness gate
 
-This skill is connector-only — there is no mount, no project to discover, no credential file, and no workspace selection to do here. All show data comes from `list_schedulable_shows`; the workspace → pod-id catalog comes from `get_restream_workspaces`.
+This skill is connector-only — there is no mount, no project to discover, no credential file, and no workspace selection to do here. All show data comes from `live_schedule` (action `list`); the workspace → pod-id catalog comes from `restream_events` (action `workspaces`).
 
-**Call `list_schedulable_shows({ states: ["substack_scheduled", "restream_paired", "restream_scheduled"] })`.** Passing `states` is required — it filters server-side to the eligible shows so the result stays small (the unfiltered snapshot overflows the tool-result cap). It returns:
+**Call `live_schedule({ action: "list", states: ["substack_scheduled", "restream_paired", "restream_scheduled"] })`.** Passing `states` is required — it filters server-side to the eligible shows so the result stays small (the unfiltered snapshot overflows the tool-result cap). It returns:
 
 ```
 { generatedAt, shows: [...], _fetch: { cfCacheStatus, age, cfRay } }
@@ -219,7 +221,7 @@ Each call is served fresh — the Data-Worker KV cache and CF edge cache are byp
 
 A single stale read must **not** abort the run. The cache bypass is honored intermittently (incident 2026-06-08: one read came back ~8h stale and a retry seconds later was current, age ~2s) — so retry with exponential backoff and only abort if it is *still* stale after exhausting attempts:
 
-1. Call `list_schedulable_shows({ states: ["substack_scheduled", "restream_paired", "restream_scheduled"] })`.
+1. Call `live_schedule({ action: "list", states: ["substack_scheduled", "restream_paired", "restream_scheduled"] })`.
 2. Compute `age = (Date.now() - Date.parse(generatedAt)) / 1000`. If `age <= 600`, the snapshot is fresh — **break and proceed**.
 3. If stale (or the call errored transiently), back off `2s, 4s, 8s, …` capped at **30s**, then retry.
 4. Give up after **5** total attempts. On abort, report the last `generatedAt`, the computed age, and `_fetch.cfCacheStatus` (`HIT` = CF edge cache served a cached body; `MISS`/`BYPASS`/`DYNAMIC` = staleness is upstream in the Data-Worker KV cache). `_fetch.cfRay` pinpoints the request in Cloudflare logs.
@@ -229,16 +231,16 @@ Because the tool has no local file to leave behind, a failed or malformed read s
 Split the `shows` array (all need `hasRestreamKey: true`) into:
 
 - **To schedule:** `hasLiveScheduled` is `"substack_scheduled"` OR `"restream_paired"`. This is the main flow below.
-- **Repair candidates:** `hasLiveScheduled` is `"restream_scheduled"` and `scheduledStart` is still in the future, inside the horizon. These events are already Scheduled; they are only **checked**, and repaired if the show changed after scheduling. Build this list per `references/repair-scheduled-events.md` Step R0. That step reads `list_restream_events` per workspace for the `channel_created_at > scheduled_at` repair signal. This is the one sanctioned use of D1 rows, and it never decides whether a Draft gets scheduled.
+- **Repair candidates:** `hasLiveScheduled` is `"restream_scheduled"` and `scheduledStart` is still in the future, inside the horizon. These events are already Scheduled; they are only **checked**, and repaired if the show changed after scheduling. Build this list per `references/repair-scheduled-events.md` Step R0. That step reads `restream_events` (action `list`) per workspace for the `channel_created_at > scheduled_at` repair signal. This is the one sanctioned use of D1 rows, and it never decides whether a Draft gets scheduled.
 
-> ⚠ **Do NOT pre-filter the eligible list using D1's `event_status` field.** The Restream `GET /v2/user/events` endpoint has been observed returning event statuses that disagree with the actual Restream Studio UI — events that read as **Draft** in the browser have come back from the API as `upcoming` (which the poller maps to `event_status: "scheduled"` in D1) or `finished`. Because the poller is the writer behind D1's `event_status`, that field inherits the API's misreporting. Previous versions of this skill performed a `list_restream_events({ event_status: "scheduled" })` pre-flight and unioned the returned `show_id`s into an exclude set; that pre-flight was hard-blocking every workspace's eligible list and the browser pass never ran. The "already Scheduled or Live, skip" decision now lives **only** in Step 2, where `read_page` reads the visible status badge on the actual event row. That is the sole authority.
+> ⚠ **Do NOT pre-filter the eligible list using D1's `event_status` field.** The Restream `GET /v2/user/events` endpoint has been observed returning event statuses that disagree with the actual Restream Studio UI — events that read as **Draft** in the browser have come back from the API as `upcoming` (which the poller maps to `event_status: "scheduled"` in D1) or `finished`. Because the poller is the writer behind D1's `event_status`, that field inherits the API's misreporting. Previous versions of this skill performed a `restream_events({ action: "list", event_status: "scheduled" })` pre-flight and unioned the returned `show_id`s into an exclude set; that pre-flight was hard-blocking every workspace's eligible list and the browser pass never ran. The "already Scheduled or Live, skip" decision now lives **only** in Step 2, where `read_page` reads the visible status badge on the actual event row. That is the sole authority.
 
 The **to-schedule** list is therefore exactly the set of shows where:
 
 - `hasLiveScheduled` is `"substack_scheduled"` OR `"restream_paired"` AND
 - `hasRestreamKey` is `true` (the connector never returns the key itself; `restreamKey` is masked as `••••` + last 4). If a show has no `hasRestreamKey` field (an older connector), treat a non-empty `restreamKey` as `true`, and print only its last 4 characters
 
-…with **no further D1-based exclusion**. Do not call `list_restream_events({ event_status: "scheduled" })` as a gate. If you want a courtesy log of what D1 currently believes about each show (purely informational — not a filter), call `list_restream_events({ workspace })` (no `event_status`) per workspace and print the rows alongside the eligible list. The decision to schedule or skip still lives in Step 2.
+…with **no further D1-based exclusion**. Do not call `restream_events({ action: "list", event_status: "scheduled" })` as a gate. If you want a courtesy log of what D1 currently believes about each show (purely informational — not a filter), call `restream_events({ action: "list", workspace })` (no `event_status`) per workspace and print the rows alongside the eligible list. The decision to schedule or skip still lives in Step 2.
 
 #### Scheduling-horizon filter (default 7 days, overrideable)
 
@@ -295,11 +297,11 @@ If no eligible shows remain after the `hasLiveScheduled`/`hasRestreamKey` filter
 
 #### Resolve each show's workspace and group the run
 
-Call `get_restream_workspaces` **once** for the whole run. For each eligible show, walk `accounts[].workspaces[].podIds[]` for the show's `seriesId` and attach:
+Call `restream_events` (action `workspaces`) **once** for the whole run. For each eligible show, walk `accounts[].workspaces[].podIds[]` for the show's `seriesId` and attach:
 
 | Field                 | Source                          | Used for                                                  |
 | --------------------- | ------------------------------- | --------------------------------------------------------- |
-| `ws.workspaceName`    | matching workspace              | the `workspace` arg on `upsert_restream_event` (Step 6)    |
+| `ws.workspaceName`    | matching workspace              | the `workspace` arg on the `restream_events` upsert (Step 6)    |
 | `ws.displayName`      | matching workspace              | the **sidebar label** to click (Step 1.5)                  |
 | `ws.isDefault`        | matching workspace              | omit `workspace` on the write when true                    |
 | `ws.accountName`      | parent `account.displayName`    | the account header at the top of the sidebar               |
@@ -389,7 +391,7 @@ Read the status badge on the matching event row via `read_page: filter=interacti
 | Visible badge                                                        | Action                                                                                                                                                                                                                                                                                              |
 | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Draft**                                                            | Proceed to Step 3.                                                                                                                                                                                                                                                                                  |
-| **Scheduled**                                                        | **If the show is a repair candidate** (it was fetched as `restream_scheduled`, or it's in the to-schedule list but the event is already Scheduled), run the check-and-repair flow in `references/repair-scheduled-events.md` (R1 → R2/R3 → R4): re-pair the Substack channel after a stream-key, title or date change, and reschedule after a date/time change. Otherwise skip this show. Note it in the final report as "already Scheduled — no action." Optionally call `upsert_restream_event` in Step 6 to align `event_status: "scheduled"` with the UI (best-effort sync; do not block on failure). Do NOT click into the Schedule modal — that would clobber the existing pairing or date. **Exception — title drift:** if the Scheduled event's visible title no longer matches the show's current `showTitle` (the episode was renamed in BroadBanner *after* it was scheduled), don't just skip — fix it via ⋮ → **Update titles** (see "Re-titling a scheduled show" below). That changes only the title, never the schedule or channel pairing. |
+| **Scheduled**                                                        | **If the show is a repair candidate** (it was fetched as `restream_scheduled`, or it's in the to-schedule list but the event is already Scheduled), run the check-and-repair flow in `references/repair-scheduled-events.md` (R1 → R2/R3 → R4): re-pair the Substack channel after a stream-key, title or date change, and reschedule after a date/time change. Otherwise skip this show. Note it in the final report as "already Scheduled — no action." Optionally call `restream_events` (action `upsert`) in Step 6 to align `event_status: "scheduled"` with the UI (best-effort sync; do not block on failure). Do NOT click into the Schedule modal — that would clobber the existing pairing or date. **Exception — title drift:** if the Scheduled event's visible title no longer matches the show's current `showTitle` (the episode was renamed in BroadBanner *after* it was scheduled), don't just skip — fix it via ⋮ → **Update titles** (see "Re-titling a scheduled show" below). That changes only the title, never the schedule or channel pairing. |
 | **Live** / **In progress**                                           | Skip this show. Note it in the final report as "already Live — no action." Never attempt to reschedule an in-progress event.                                                                                                                                                                        |
 | **Finished** (rare — appears on stale rows the user hasn't archived) | Skip this show with a `finished` note in the report. Do NOT reschedule a finished event row — the user would create a fresh draft event instead.                                                                                                                                                    |
 | Missing badge / unrecognized text                                    | Surface to the user before acting. Take a screenshot or `read_page` excerpt and ask whether to proceed. Do not guess.                                                                                                                                                                               |
@@ -578,10 +580,11 @@ Use the workspace already resolved for this show in Step 0 (`ws`) — don't re-f
 1. Pass `ws.workspaceName` as `workspace` — **unless `ws.isDefault` is true, in which case OMIT `workspace` entirely** (do NOT pass an empty string).
 2. If `ws` is `null` (the `__none__` group — account top level), OMIT `workspace`.
 
-Then call `upsert_restream_event` with the three write fields (`event_id`, `event_status`, `scheduled_at`), plus `publication` and (conditionally) `workspace`. The tool sets `X-Actor: skill:restream-schedule-live`, `X-Publication`, and the `workspace` query param FOR you — you only supply the values.
+Then call `restream_events` (action `upsert`) with the three write fields (`event_id`, `event_status`, `scheduled_at`), plus `publication` and (conditionally) `workspace`. The tool sets `X-Actor: skill:restream-schedule-live`, `X-Publication`, and the `workspace` query param FOR you — you only supply the values.
 
 ```
-upsert_restream_event({
+restream_events({
+  action: "upsert",
   showId: <show.id>,
   publication: "<seriesId prefix before first hyphen — e.g. sotsp / babm / lr>",
   event_status: "scheduled",
@@ -680,7 +683,7 @@ Trigger this flow when **either**:
    (`references/repair-scheduled-events.md` R2) and record it (R4).
 4. Verify via `read_page` that the event row now shows the new title and still reads
    **Scheduled**.
-5. **State:** do not attempt to write `show_title` to D1 via `upsert_restream_event` — the
+5. **State:** do not attempt to write `show_title` to D1 via `restream_events` (action `upsert`) — the
    skill's actor may only write `event_id`/`event_status`/`scheduled_at` (the poller owns
    `show_title`, and the Restream-Worker channel-sync already reconciles D1's recorded
    `show_title` to the current BroadBanner title as soon as the rename lands). The auto-title
@@ -696,13 +699,13 @@ channels.
 - **Not logged in / wrong account:** Stop that account's groups and tell the user to sign in to that account's Restream in its browser (BABM: the Claude built-in browser; others: Chrome). One login covers every workspace on that account.
 - **Target workspace missing from the sidebar / switch can't be verified:** Skip that workspace group (Step 1.5d), report its shows, and continue with the other groups. Never schedule into an unverified workspace.
 - **Event not found:** "Not found" means **no draft row contains the `defaultShowTitle`** — full stop. A draft whose title shows a *previous* episode's topic (e.g. a "Voice From Ukraine" draft still reading last week's headline) is **found** and is the recurring container to reuse — do NOT report it as "not found" or "a different/aired show." Only when there is genuinely no draft containing the series name does the user need to create one in Restream Studio (+ New Stream). This skill schedules existing draft events; it does not create new ones.
-- **Event already scheduled / Live / Finished:** Step 2's `read_page` badge check is the only place this decision is made. Skip the show, note it in the final report, and optionally best-effort call `upsert_restream_event` to align D1 (`event_status: "scheduled"` or `"finished"`). Never consult D1's `event_status` as a pre-flight filter — the API behind it has been observed misreporting Draft events as `upcoming`/`finished`.
+- **Event already scheduled / Live / Finished:** Step 2's `read_page` badge check is the only place this decision is made. Skip the show, note it in the final report, and optionally best-effort call `restream_events` (action `upsert`) to align D1 (`event_status: "scheduled"` or `"finished"`). Never consult D1's `event_status` as a pre-flight filter — the API behind it has been observed misreporting Draft events as `upcoming`/`finished`.
 - **Channel not found:** Never schedule without it. Follow Step 5a: defer, re-check at the end of the run, then schedule a one-shot retry. The Worker creates channels on every stream-key write and every 5 minutes. A channel that stays missing usually means the show has no stream key in BroadBanner yet (`hasRestreamKey: false`), or the workspace's Restream connection is broken.
 - **Channel toggle doesn't respond:** Try clicking the toggle label/row instead of the switch element itself. If `left_click` is blocked, ask the user to toggle it.
 - **Schedule button fails:** The Schedule button may be disabled if required fields are missing (date, time, at least one channel). Verify all fields are set before clicking.
 - **Multiple draft events match:** When the same `defaultShowTitle` matches more than one draft event (e.g., two "Intelligent Masculinity" episodes from different weeks), prefer the one whose title is most similar to the show's `showTitle`, or the one with the most recent "Last edited" date. If ambiguous, present both to the user and ask them to choose.
 - **Extension blocks tools:** Use `read_page` for verification and `form_input` for data entry. If `left_click` is blocked, ask the user to click the element.
-- **`upsert_restream_event` errors transiently (`5xx`/network):** Retry the tool call (up to 3×, brief backoff — 500 ms → 1 s → 2 s). The tool handles upsert semantics atomically; there is no read-then-write race. After retries exhaust, report the failure for this show and continue.
+- **`restream_events` (action `upsert`) errors transiently (`5xx`/network):** Retry the tool call (up to 3×, brief backoff — 500 ms → 1 s → 2 s). The tool handles upsert semantics atomically; there is no read-then-write race. After retries exhaust, report the failure for this show and continue.
 - **A tool returns an authorization error:** The connector session isn't authorized to schedule this show — you must **host the series** (a creator with the Creator Workspace entitlement) or hold a brand-admin/super-admin role. Stop the run and tell the user; there is no fallback path.
 - **A tool returns a request-shape error (`invalid_field`, `field_not_allowed_for_actor`, missing publication, `not_found` on the show):** Fail loud with the message. Do NOT retry — a 4xx-class error indicates a bad request or a missing show in D1. For `not_found`, suggest a reconcile or manual add.
 
@@ -715,4 +718,4 @@ channels.
 - **Process shows one at a time** — each scheduling pass interacts with the Restream modal, which has state. Complete one show fully before moving to the next.
 - **Only schedule Draft events — and the decision lives in the browser, not in D1.** Step 2's `read_page` of the event row's status badge is the sole authority. Do not gate scheduling on D1's `event_status` field: the poller writes that field from Restream's `GET /v2/user/events` response, which has been observed reporting `upcoming`/`finished` for events the Studio UI still shows as Draft. Letting D1 gate the pass caused the skill to miss scheduling for every workspace.
 - **One session, many workspaces — switching is in-app.** A single Restream login lists every workspace on the account in the left sidebar, and one Studio tab manages them all. This skill runs one tab per account, in that account's browser (BABM: built-in, others: Chrome); it groups shows by account and workspace (Step 0), checks who is signed in (Step 1), switches in the sidebar once per group (Step 1.5), and verifies the active workspace before every event. The target sidebar label comes from the catalog's `displayName` — never a hardcoded seriesId table. Workspace is part of D1 row identity `(show_id, restream_workspace)`, so each workspace's scheduling state is isolated.
-- **State lives in D1, reached via the connector tools** — the legacy `Social-Distribution/restream-event-state-*.json` files are frozen as of the Phase 3 cutover (2026-05-13). All reads and writes from this skill flow through `list_restream_events` / `upsert_restream_event`. The poller (`banner-blast restream-poller`) shares the table via its own path and owns channel metadata; workspace is part of row identity so each workspace's scheduling state is isolated. See `RESTREAM-EVENT-STATE-TO-D1-MIGRATION-PLAN.md` (in the BroadBanner workspace root) for the architectural reasoning.
+- **State lives in D1, reached via the connector tools** — the legacy `Social-Distribution/restream-event-state-*.json` files are frozen as of the Phase 3 cutover (2026-05-13). All reads and writes from this skill flow through `restream_events` (actions `list` and `upsert`). The poller (`banner-blast restream-poller`) shares the table via its own path and owns channel metadata; workspace is part of row identity so each workspace's scheduling state is isolated. See `RESTREAM-EVENT-STATE-TO-D1-MIGRATION-PLAN.md` (in the BroadBanner workspace root) for the architectural reasoning.

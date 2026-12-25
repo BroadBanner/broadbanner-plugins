@@ -23,7 +23,7 @@ tracker files any more.
 
 - **No backfill.** BannerBlast gives a clip a Restream publishing slot only when
   Restream made the clip after the feature's start date. Older clips never show
-  up in `list_pending_restream_clips`.
+  up in `post_queue` (action `pending`, channel `restream`).
 - **Held series are skipped.** A series whose auto-posting is set to Manual holds
   every platform of its clips, this one included, so they never show up.
 - **One copy per clip.** Only the Restream account owner's copy carries the slot,
@@ -41,16 +41,16 @@ every later run publish the same clip again. **Do not weaken Step 5 or Step 9.**
 
 ## Step 0: Preflight (no tool call)
 
-The connector registers `list_pending_restream_clips` and
-`mark_restream_published` only for accounts with BannerBlast (`creators:write`).
-If they are missing: attended, say the connector needs to be connected with a
+The connector registers `post_queue` only for accounts with BannerBlast (`creators:write`). Its
+`action` list must include `pending` and `mark`, and its `channel` list `restream`. If the tool,
+an action or the channel is missing: attended, say the connector needs to be connected with a
 plan that includes BannerBlast and stop; unattended, report
 `restream-publish-clip: skipped (connector tools unavailable)` and stop. Do not
 open a browser.
 
 ## Step 1: List what is waiting
 
-Call `list_pending_restream_clips` with `limit: 3` (and `brand` only when the
+Call `post_queue({ action: "pending", channel: "restream", limit: 3 })` (add `brand` only when the
 user or the task named one). It returns
 `{ clips: [{ id, clipId, projectId, title, caption, hashtags, eventTitle, podId, clipCreatedAt, created_at }], more }`,
 oldest first.
@@ -92,7 +92,7 @@ if len(title) > 100:
 
 Read `../../references/browser-routing.md` first.
 
-1. Call `get_restream_workspaces` and find the workspace whose `podIds` contains
+1. Call `restream_events` (action `workspaces`) and find the workspace whose `podIds` contains
    `podId`: its parent `accounts[i].id` picks the browser (`babm` → the Claude
    built-in browser, any other account → Chrome) and its `displayName` is the
    sidebar label. If the tool is missing or unauthorized, route by prefix
@@ -158,13 +158,13 @@ shows an error, capture its text and do not record `posted`.
 
 ## Step 9: Record the result (required)
 
-Call `mark_restream_published` with the Step 1 `id`:
+Call `post_queue` with the Step 1 `id`. The channel is the one Step 1 listed it from:
 
 | What happened             | Call                                                                      |
 | ------------------------- | ------------------------------------------------------------------------- |
-| Published                 | `{ trackerId: id, status: "posted" }`                                     |
-| Already published / skip  | `{ trackerId: id, status: "skipped", error: "<reason>" }`                 |
-| Not found / publish error | `{ trackerId: id, status: "failed", error: "<first 200 chars>" }`         |
+| Published                 | `post_queue({ action: "mark", channel: "restream", trackerId: id, status: "posted" })` |
+| Already published / skip  | `post_queue({ action: "mark", channel: "restream", trackerId: id, status: "skipped", error: "<reason>" })` |
+| Not found / publish error | `post_queue({ action: "mark", channel: "restream", trackerId: id, status: "failed", error: "<first 200 chars>" })` |
 
 - `{ ok: true }` → recorded.
 - `{ ok: false, error: "not_pending" }` → another run already recorded this

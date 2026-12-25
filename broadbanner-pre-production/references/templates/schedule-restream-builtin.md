@@ -13,7 +13,7 @@ You are running on a daily ~4:15am schedule on the operator's **local machine**,
 
 ## Your lane: the Claude built-in browser
 
-Handle only the shows whose Restream account routes to the Claude built-in browser (for BroadBanner today: the Banner and Backbone Media account). Leave every other show for its own lane: don't schedule, repair or report it as a failure. Route by the account in `get_restream_workspaces`, never by the series prefix.
+Handle only the shows whose Restream account routes to the Claude built-in browser (for BroadBanner today: the Banner and Backbone Media account). Leave every other show for its own lane: don't schedule, repair or report it as a failure. Route by the account in `restream_events` (action `workspaces`), never by the series prefix.
 
 **Nothing in this lane → exit before opening any browser** ("No shows need Restream scheduling in the Claude built-in browser."). That is the common case, not an error.
 
@@ -29,11 +29,11 @@ This task drives Restream Studio in the Claude built-in browser on this computer
 
 ## What to do
 
-1. Calls `list_schedulable_shows({ states: ["substack_scheduled", "restream_paired", "restream_scheduled"] })` and `get_restream_workspaces`, and keeps this lane's shows.
+1. Calls `live_schedule({ action: "list", states: ["substack_scheduled", "restream_paired", "restream_scheduled"] })` and `restream_events` (action `workspaces`), and keeps this lane's shows.
 2. Filters shows already scheduled on Substack with a stream key.
    - {{BRAND_ISOLATION}}
 3. Applies the default 7-day horizon. Whether a show needs scheduling is decided by the event's badge in Restream Studio, not by D1.
-4. Schedules each Draft (find by title, set date/time, pair the Substack channel, Schedule) and records it with `upsert_restream_event`; repairs already-Scheduled events whose show changed (`references/repair-scheduled-events.md`).
+4. Schedules each Draft (find by title, set date/time, pair the Substack channel, Schedule) and records it with `restream_events` (action `upsert`); repairs already-Scheduled events whose show changed (`references/repair-scheduled-events.md`).
 5. A show whose Substack channel doesn't exist yet is not scheduled; the skill re-checks at the end and creates a one-shot retry task ~15 minutes out with the same lane scope (up to 3 retries).
 
 ## Notes

@@ -14,9 +14,9 @@ Publishing is browser automation in Restream's clips UI. The clip's Restream acc
 
 ## What the skill does
 
-1. Calls `list_pending_restream_clips`. **Nothing waiting → it exits at once** without opening a browser. That is the common case, not an error.
+1. Calls `post_queue` (action `pending`, channel `restream`). **Nothing waiting → it exits at once** without opening a browser. That is the common case, not an error.
 2. Outside 10:00–22:59 ET it exits too, so clips never go out overnight.
-3. Otherwise it publishes **one** clip, the oldest, then records it with `mark_restream_published`. One clip per hourly run keeps posts at least an hour apart; a backlog drains over the day.
+3. Otherwise it publishes **one** clip, the oldest, then records it with `post_queue` (action `mark`, channel `restream`). One clip per hourly run keeps posts at least an hour apart; a backlog drains over the day.
 
 Only clips Restream made after the feature's start date are ever listed (no backfill), never a co-host's copy, and never a series whose auto-posting is set to Manual.
 

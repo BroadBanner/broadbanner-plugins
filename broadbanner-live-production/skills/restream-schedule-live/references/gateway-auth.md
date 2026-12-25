@@ -17,14 +17,14 @@ workspace.
 
 | Tool                      | Args                                                                          | Returns                                                                                          |
 | ------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `list_schedulable_shows`  | none                                                                          | `{ generatedAt, shows: [...], _fetch: { cfCacheStatus, age, cfRay } }` — the `GET /v1/shows` envelope verbatim, served fresh each call. |
-| `get_restream_workspaces` | none                                                                          | `{ accounts: [{ id, workspaces: [{ workspaceName, isDefault, podIds }] }] }` verbatim — the account → workspace → pod-id catalog. |
-| `list_restream_events`    | `{ workspace?, event_status? }`                                               | `{ restream_events: [...] }` — the D1 cache. **Informational only**, never a scheduling gate.    |
-| `upsert_restream_event`   | `{ showId, publication, event_status, event_id, scheduled_at, workspace? }`   | `{ ok, created, changed, updated }`                                                              |
+| `live_schedule` (action `list`) | none                                                                          | `{ generatedAt, shows: [...], _fetch: { cfCacheStatus, age, cfRay } }` — the `GET /v1/shows` envelope verbatim, served fresh each call. |
+| `restream_events` (action `workspaces`) | none                                                                          | `{ accounts: [{ id, workspaces: [{ workspaceName, isDefault, podIds }] }] }` verbatim — the account → workspace → pod-id catalog. |
+| `restream_events` (action `list`) | `{ workspace?, event_status? }`                                               | `{ restream_events: [...] }` — the D1 cache. **Informational only**, never a scheduling gate.    |
+| `restream_events` (action `upsert`) | `{ showId, publication, event_status, event_id, scheduled_at, workspace? }`   | `{ ok, created, changed, updated }`                                                              |
 
 `changed: false` is success — the row already matched what you sent.
 
-### `list_schedulable_shows`
+### `live_schedule` (action `list`)
 
 Replaces the old `curl .../shows?fresh=1&_cb=...` snapshot read plus its
 temp-file/header-dump machinery. Each call is authoritative (no local file to go
@@ -32,23 +32,23 @@ stale). The per-show schema is unchanged. Use `_fetch.cfCacheStatus` /
 `_fetch.age` / `_fetch.cfRay` for the freshness-gate abort diagnostic (see
 SKILL.md Step 0).
 
-### `get_restream_workspaces`
+### `restream_events` (action `workspaces`)
 
 Replaces `GET /v1/restream-workspaces`. The response is account-oriented —
 `accounts[i]` is a Restream account (1:1 with networks), each with its
 `workspaces[]` and per-workspace `podIds[]`. Look up a series by walking
 `accounts[].workspaces[].podIds[]`; the matching workspace's `workspaceName` is
-what you pass to `upsert_restream_event` — **unless `isDefault` is true, in which
+what you pass to `restream_events` (action `upsert`) — **unless `isDefault` is true, in which
 case OMIT the `workspace` arg entirely** (never pass an empty string).
 
-### `list_restream_events`
+### `restream_events` (action `list`)
 
 Replaces the courtesy `GET /v1/restream-events?workspace=`. Filters by optional
 `workspace` and `event_status`. This is a read of the D1 cache and is **not** an
 authoritative "is this scheduled" signal — the browser status badge in Step 2 is
 the sole authority. Use it only for an informational log.
 
-### `upsert_restream_event`
+### `restream_events` (action `upsert`)
 
 Replaces `PATCH /v1/restream-events/:show_id`. INSERTs if no row exists for the
 `(show_id, workspace)` pair, otherwise UPDATEs only the fields you pass.
@@ -82,14 +82,14 @@ lag or a deleted show) — surface it; do not retry blindly.
 
 ## Actor / publication — set by the tool
 
-`upsert_restream_event` sets `X-Actor: skill:restream-schedule-live`,
+`restream_events` (action `upsert`) sets `X-Actor: skill:restream-schedule-live`,
 `X-Publication` (from `publication`), and the `workspace` query param itself.
 The skill never builds a header or a query string — there is no HTTP call from
 the skill.
 
 ## Retry / failure policy
 
-- **Transient / `5xx` / network** on `upsert_restream_event` → retry the tool
+- **Transient / `5xx` / network** on `restream_events` (action `upsert`) → retry the tool
   call, up to 3×, brief backoff (500 ms → 1 s → 2 s). Upsert is atomic — no
   read-then-write race.
 - **Authorization error** → the connector session isn't a brand-admin or

@@ -23,7 +23,7 @@ right after generating, not in the scheduled list's dialog.
 
 A value is a usable key only when, after trimming, it has **no** `•`, `*` or `●` and matches
 `^[A-Za-z0-9_-]{16,128}$` (today always a UUID). Anything else (bullets, asterisks, empty,
-"Show", "Reveal") is **not** a key: do not pass it to `set_show_schedule`, and do not write
+"Show", "Reveal") is **not** a key: do not pass it to `live_schedule` (action `set_schedule`), and do not write
 `restream_stream_key` at all for that show. A masked key in D1 breaks the Restream channel
 sync, which hands the key to Restream as-is.
 
@@ -82,8 +82,8 @@ it as "When the key stays masked" below. Never take the key from a dialog for an
 
 ### Before writing: the key must be this show's alone
 
-Each Substack live has its own key. Before `set_show_schedule` with `restream_stream_key`, compare
-`tail` with the `restreamKeyTail` of every other show in this run's `list_schedulable_shows`
+Each Substack live has its own key. Before `live_schedule` (action `set_schedule`) with `restream_stream_key`, compare
+`tail` with the `restreamKeyTail` of every other show in this run's `live_schedule` (action `list`)
 result (and any show you already wrote this run). If another show already has the same last 4,
 **don't write the key**: handle it as "When the key stays masked" and report
 `Stream key: not saved, same key as {other show}; check both on Substack`.
@@ -108,7 +108,7 @@ unmasked?) and take the value from there, or run the snippet again only if the k
 On `ok: false`, try the snippet **once** more (Substack can be slow to swap the value). If it is
 still not ok, stop trying for this show: see "When the key stays masked".
 
-`key` is a secret: pass it only to `set_show_schedule`. Never print it, log it, put it in another
+`key` is a secret: pass it only to `live_schedule` (action `set_schedule`). Never print it, log it, put it in another
 tool call, a file or a screenshot (don't take screenshots while it is revealed). In reports show
 `••••` + `tail` (`../../references/redaction.md`).
 
@@ -116,7 +116,7 @@ tool call, a file or a screenshot (don't take screenshots while it is revealed).
 
 Don't hang and don't guess. For this show:
 
-1. Write what you do have: `set_show_schedule({ showId, substack_livestream_url })`. Leave
+1. Write what you do have: `live_schedule({ action: "set_schedule", showId, substack_livestream_url })`. Leave
    `schedule_state` at `substack_scheduling` and send **no** `restream_stream_key`.
 2. Still capture the co-host invite links (Step 7) and write them (Step 8b).
 3. Report `Stream key: not captured (Substack kept it masked); the next run recovers it`, and
@@ -134,7 +134,7 @@ in `substack_scheduling`, or a Step 2 pre-check match.
    invites** button. The dialog "Set up "{title}" live" opens on the same page.
 3. Run the snippet above with `EXPECTED_TITLE` set to that row's title, and do the
    "Before writing" check. On `ok: true`, write
-   `set_show_schedule({ showId, schedule_state: "substack_scheduled", restream_stream_key: key })`
+   `live_schedule({ action: "set_schedule", showId, schedule_state: "substack_scheduled", restream_stream_key: key })`
    (add `substack_livestream_url` only if you have it from this run; this dialog doesn't show it).
 4. Click **Close**, check the dialog closed (see "After reading"), and close the tab.
 5. Report `Stream key: ••••{tail} (recovered)`. If D1 has no `substackLivestreamUrl` for the

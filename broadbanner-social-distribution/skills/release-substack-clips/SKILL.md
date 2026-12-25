@@ -1,6 +1,6 @@
 ---
 name: release-substack-clips
-description: "Release queued videos to Substack as Notes — restream clips AND creator-uploaded videos (BannerBlast post_video / web composer). Uses the BroadBanner MCP connector to list the creator's pending videos, fetches each in-page from R2, posts it as a Substack video Note via browser automation, and marks it released — no local credentials, config, or tracker files. Runs unattended on a schedule. Triggers on 'release my Substack clips' / 'post my pending clips', or the scheduled clip-release task. Replaces the refill-clip-queue + drain-clip-queue pair."
+description: "Release queued videos to Substack as Notes — restream clips AND creator-uploaded videos (web composer or the post tool). Uses the BroadBanner MCP connector to list the creator's pending videos, fetches each in-page from R2, posts it as a Substack video Note via browser automation, and marks it released — no local credentials, config, or tracker files. Runs unattended on a schedule. Triggers on 'release my Substack clips' / 'post my pending clips', or the scheduled clip-release task. Replaces the refill-clip-queue + drain-clip-queue pair."
 metadata:
   requiresTool: banner_blast
 ---
@@ -24,9 +24,10 @@ post-CLI path — do **not** look for `.creds/`, `broadbanner.config.json`,
 ## Prerequisite: the BroadBanner connector
 
 This skill calls MCP tools from the **BroadBanner connector** (`mcp.broadbanner.com`):
-`whoami` (action `context`), `list_pending_clips`, `mark_substack_posted`.
+`whoami` (action `context`) and `post_queue` (actions `pending` and `mark`, channel `substack_clips`).
 
-If those tools aren't available, the connector isn't added/connected. **Stop and report:**
+If a tool isn't available, or its `action` or `channel` list lacks one of those, the connector isn't
+added/connected (or the account has no BannerBlast). **Stop and report:**
 
 > The BroadBanner connector isn't connected. In Cowork: Settings → Connectors → Add
 > custom connector → `https://mcp.broadbanner.com/mcp` → sign in (WorkOS) with your
@@ -52,7 +53,7 @@ normal case. Do this; do not deviate:**
 - **NEVER infer or guess a brand from the clips' `podId`s.** Seeing that every pending
   clip happens to be `babm-afbc` is **not** a reason to set `brand: babm`. Adding a brand
   the task didn't give you is the single most common mistake here — do not do it.
-- Pass **no** `brand` to `list_pending_clips` **or** `whoami` (action `context`). You post under
+- Pass **no** `brand` to `post_queue` **or** `whoami`. You post under
   the running identity's **default** `substackHandle` (what `whoami` (action `context`) returns
   with no brand) — e.g. a host identity posts to its own handle like `@nickparo`.
 
@@ -67,13 +68,13 @@ running identity's just because of its series.**
 
 ## Step 1: List pending clips
 
-Call the **`list_pending_clips`** tool (pass `brand` from Step 0 if set) with **`releaseRun: true`**
-(once, here at the start of the run; the member's BannerBlast Queue then shows when Substack
+Call **`post_queue({ action: "pending", channel: "substack_clips", releaseRun: true })`** (plus `brand`
+from Step 0 if set; `releaseRun` once, here at the start of the run; the member's BannerBlast Queue then shows when Substack
 posts were last picked up). It returns
 `{ clips: [ { id, mediaUrl, caption, hashtags, podId, created_at } ] }` — the signed-in
 creator's video trackers whose Substack slot is pending, **filtered to the brand** when one
 is supplied. This covers both **restream clips** (`restream-clip`) and **creator-uploaded
-videos** (`social-push` — from BannerBlast `post_video` / the web composer). They release
+videos** (`social-push` — from the `post` tool or the web composer). They release
 identically: fetch `mediaUrl` in-page, attach, post. Uploaded videos have `podId: null` and
 no hashtags — that's expected; just post the `caption`. A brand-scoped run only sees clips
 (uploads carry no series), so uploaded videos release on the default brandless run.
@@ -222,9 +223,9 @@ Never click Post against an unrendered upload.
 
 ### 3d. Mark released (MCP tool)
 
-- **On success:** call **`mark_substack_posted`** with `{ trackerId: "<id>", status: "posted" }`.
-- **On failure** (after the anti-duplicate profile re-check): call **`mark_substack_posted`**
-  with `{ trackerId: "<id>", status: "failed", error: "<short reason>" }` so it isn't
+- **On success:** call `post_queue({ action: "mark", channel: "substack_clips", trackerId: "<id>", status: "posted" })`.
+- **On failure** (after the anti-duplicate profile re-check): call
+  `post_queue({ action: "mark", channel: "substack_clips", trackerId: "<id>", status: "failed", error: "<short reason>" })` so it isn't
   retried forever.
 
 Then proceed to the next clip. The browser stays selected across iterations.

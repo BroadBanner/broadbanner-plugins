@@ -17,9 +17,9 @@ All data access goes through these tools — there is no `curl`, no `API_BASE`, 
 
 | Tool                     | Args                                                                                     | Replaces                                                                                                                                              |
 | ------------------------ | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `list_schedulable_shows` | `{ states: ["title_customized"] }`                                                       | `GET /v1/shows` **filtered server-side** to those states. Returns `{ generatedAt, shows: [...matching], _fetch: { cfCacheStatus, totalShows, returnedShows, age, cfRay } }`, served fresh each call. **Always pass `states`** — the unfiltered org-wide snapshot is ~600 KB and overflows the tool-result cap. |
-| `set_show_schedule`      | `{ showId, schedule_state?, substack_livestream_url?, restream_stream_key? }` (any subset, snake_case) | `PATCH /v1/shows/:id`. Returns `{ ok, changed }`.                                                                                                    |
-| `set_show_cohost_invite` | `{ showId, contributorId, junction: "hosts"\|"guests", cohostInviteUrl: string\|null }`  | `PATCH /v1/shows/:id/{hosts,guests}/:contributor_id`. Returns `{ ok, changed }`.                                                                     |
+| `live_schedule` (action `list`) | `{ states: ["title_customized"] }`                                                       | `GET /v1/shows` **filtered server-side** to those states. Returns `{ generatedAt, shows: [...matching], _fetch: { cfCacheStatus, totalShows, returnedShows, age, cfRay } }`, served fresh each call. **Always pass `states`** — the unfiltered org-wide snapshot is ~600 KB and overflows the tool-result cap. |
+| `live_schedule` (action `set_schedule`) | `{ showId, schedule_state?, substack_livestream_url?, restream_stream_key? }` (any subset, snake_case) | `PATCH /v1/shows/:id`. Returns `{ ok, changed }`.                                                                                                    |
+| `live_schedule` (action `set_cohost_invite`) | `{ showId, contributorId, junction: "hosts"\|"guests", cohostInviteUrl: string\|null }`  | `PATCH /v1/shows/:id/{hosts,guests}/:contributor_id`. Returns `{ ok, changed }`.                                                                     |
 
 `changed: false` is success — the row already matched what you sent. The tools stamp the change_log actor server-side; the skill never sets it. On a transient/`5xx` tool error, retry the call (up to 3×, brief backoff). On an authorization error, stop — the connector session isn't admin. See `references/gateway-auth.md` for the full tool reference.
 
@@ -27,7 +27,7 @@ All data access goes through these tools — there is no `curl`, no `API_BASE`, 
 
 - An open browser (a Chrome profile with the Claude extension, or the Claude app's browser) must be signed in to Substack as you, an admin of each show's publication. Step 0.5 finds it (`../../references/account-routing.md`). The skill is written in Chrome tool terms; in the built-in browser use the driver table in `../../references/browser-routing.md` §3.
 - The BroadBanner MCP connector (server `broadbanner`) must be connected and the caller must be authorized to schedule these shows: either a **host of the series** (a creator with the Creator Workspace entitlement → `shows:self-write`) or a **brand-admin/super-admin**. The scheduling tools fail closed otherwise (you'll get an authorization error). No token file, config, or workspace mount is required.
-- D1 must contain shows with `hasLiveScheduled === "title_customized"` — surfaced by `list_schedulable_shows` in Step 0.
+- D1 must contain shows with `hasLiveScheduled === "title_customized"` — surfaced by `live_schedule` (action `list`) in Step 0.
 
 ## Tool reliability and technical notes
 
@@ -93,9 +93,9 @@ When you report the show list to the user (Step 0) and the final summary (Step 1
 
 ### Step 0 preflight: Entitlement/authority check (no call)
 
-If this connector has `list_schedulable_shows`, carry on: it is registered only for a
-caller who can schedule (a Creator Workspace host of the series, or a brand/super admin).
-If it is missing, or a scheduling tool returns 403, stop before any browser work with:
+If this connector has `live_schedule` and its `action` list includes `list`, `set_schedule` and
+`set_cohost_invite`, carry on: those are offered only to a caller who can schedule (a Creator Workspace host of the series, or a brand/super admin).
+If the tool or one of the actions is missing, or a call returns 403 or `Invalid option … at action`, stop before any browser work with:
 "⚠️ Live scheduling needs the **Creator Workspace** (`creator_workspace`, Creator+) and you
 must host the series, or a brand/super-admin role. Add it from
 https://app.broadbanner.com/pricing/membership. Nothing was scheduled." Don't call
@@ -103,9 +103,9 @@ https://app.broadbanner.com/pricing/membership. Nothing was scheduled." Don't ca
 
 ### Step 0: Fetch show data and run the freshness gate
 
-This skill is connector-only — there is no project to discover, no credential file to read, and no workspace mount. All show data comes from the `list_schedulable_shows` tool.
+This skill is connector-only — there is no project to discover, no credential file to read, and no workspace mount. All show data comes from `live_schedule` (action `list`).
 
-**Call `list_schedulable_shows({ states: ["title_customized"] })`.** Passing `states` is required — it filters server-side to the shows ready to schedule so the result stays small (the unfiltered snapshot overflows the tool-result cap). It returns:
+**Call `live_schedule({ action: "list", states: ["title_customized"] })`.** Passing `states` is required — it filters server-side to the shows ready to schedule so the result stays small (the unfiltered snapshot overflows the tool-result cap). It returns:
 
 ```
 { generatedAt, shows: [...], _fetch: { cfCacheStatus, age, cfRay } }
@@ -117,7 +117,7 @@ Each call is served fresh — the Data-Worker KV cache and CF edge cache are byp
 
 A single stale read must **not** abort the run. The cache bypass is honored intermittently — incident 2026-06-08: one read came back ~8h stale and a manual retry seconds later was current (age ~2s); had the gate hard-aborted on the first read it would have silently skipped a real `title_customized` show due that night. So retry with exponential backoff and only abort if it is *still* stale after exhausting attempts:
 
-1. Call `list_schedulable_shows({ states: ["title_customized"] })`.
+1. Call `live_schedule({ action: "list", states: ["title_customized"] })`.
 2. Compute `age = (Date.now() - Date.parse(generatedAt)) / 1000`. If `age <= 600`, the snapshot is fresh — **break and proceed**.
 3. If stale (or the call errored transiently), back off `2s, 4s, 8s, …` capped at **30s**, then retry.
 4. Give up after **5** total attempts. On abort, report the last `generatedAt`, the computed age, and `_fetch.cfCacheStatus` (`HIT` = CF edge cache served a cached body; `MISS`/`BYPASS`/`DYNAMIC` = the staleness is upstream in the Data-Worker KV cache). `_fetch.cfRay` pinpoints the request in Cloudflare logs.
@@ -128,10 +128,10 @@ After the freshness gate confirms the snapshot is current, filter the `shows` ar
 
 #### Recovery pass: shows a previous run left in `substack_scheduling`
 
-A run that stopped mid-show (for example while the stream key was still masked) leaves the show in `substack_scheduling`, which the `title_customized` read never returns. Also call `list_schedulable_shows({ states: ["substack_scheduling"] })` and keep the shows whose `scheduledStart` is in the future (same horizon filter). For each, run the Step 2 pre-check:
+A run that stopped mid-show (for example while the stream key was still masked) leaves the show in `substack_scheduling`, which the `title_customized` read never returns. Also call `live_schedule({ action: "list", states: ["substack_scheduling"] })` and keep the shows whose `scheduledStart` is in the future (same horizon filter). For each, run the Step 2 pre-check:
 
 - **Live found on Substack** and `hasRestreamKey` is false → recover the key from the scheduled list (`references/stream-key-reveal.md`, "Recovering the key"). Don't schedule it again.
-- **Live found** and `hasRestreamKey` is true → `set_show_schedule({ showId, schedule_state: "substack_scheduled" })`.
+- **Live found** and `hasRestreamKey` is true → `live_schedule({ action: "set_schedule", showId, schedule_state: "substack_scheduled" })`.
 - **No live found** → schedule it normally from Step 3 (the earlier run never created it).
 
 Unattended runs do this too; it only reads Substack and writes this show's own fields.
@@ -232,10 +232,10 @@ Every per-show tab below (Steps 2a, 3, 10) is opened **in the matched browser**:
 
 ### Step 1: Mark show as in-progress
 
-For the show being processed, call `set_show_schedule` to set `schedule_state = "substack_scheduling"`. This prevents duplicate scheduling if the skill is interrupted and re-run.
+For the show being processed, call `live_schedule` (action `set_schedule`) to set `schedule_state = "substack_scheduling"`. This prevents duplicate scheduling if the skill is interrupted and re-run.
 
 ```
-set_show_schedule({ showId: <show.id>, schedule_state: "substack_scheduling" })
+live_schedule({ action: "set_schedule", showId: <show.id>, schedule_state: "substack_scheduling" })
 ```
 
 The tool returns `{ ok, changed }` — either `changed: true` or `changed: false` is fine (both mean the row now reflects the desired state). On a transient tool error, retry the call; on an authorization error, stop (see Error handling). The tool stamps the change_log actor server-side (the creator's identity, or `skill:substack-schedule-live`); the skill never sets it.
@@ -268,10 +268,10 @@ read_page: filter=all
 #### 2c: Decide whether to proceed
 
 - **If a matching title is found and the show has no saved key (`hasRestreamKey` false):** recover the key from this page's "Stream key and invites" dialog (`references/stream-key-reveal.md`, "Recovering the key"), which also sets `substack_scheduled`. Then move to the next show.
-- **If a matching title is found and `hasRestreamKey` is true:** This show is already scheduled on Substack. Call `set_show_schedule` to set `schedule_state = "substack_scheduled"` (do NOT include `substack_livestream_url` or `restream_stream_key` — we don't have fresh values from Substack, and the tool leaves omitted fields alone so existing values are preserved):
+- **If a matching title is found and `hasRestreamKey` is true:** This show is already scheduled on Substack. Call `live_schedule` (action `set_schedule`) to set `schedule_state = "substack_scheduled"` (do NOT include `substack_livestream_url` or `restream_stream_key` — we don't have fresh values from Substack, and the tool leaves omitted fields alone so existing values are preserved):
 
   ```
-  set_show_schedule({ showId: <show.id>, schedule_state: "substack_scheduled" })
+  live_schedule({ action: "set_schedule", showId: <show.id>, schedule_state: "substack_scheduled" })
   ```
 
   Close the tab via `tabs_close_mcp`. Log the skip reason and move to the next show (Step 9).
@@ -453,7 +453,7 @@ The dialog will contain:
 
 Identify each value by its label (`generic` elements with text "Link to stream", "Server URL", "Stream key") and the adjacent `textbox` element's value.
 
-Store the **Link to stream** as `substackLivestreamUrl` and the revealed **Stream key** (only when the snippet returned `ok: true`) as `restreamKey` for the D1 write. The stream key is a secret: pass it only to `set_show_schedule`, never print it, write it to a file or put it in another tool call. Show it as `••••` + its last 4 characters (see `../../references/redaction.md`).
+Store the **Link to stream** as `substackLivestreamUrl` and the revealed **Stream key** (only when the snippet returned `ok: true`) as `restreamKey` for the D1 write. The stream key is a secret: pass it only to `live_schedule` (action `set_schedule`), never print it, write it to a file or put it in another tool call. Show it as `••••` + its last 4 characters (see `../../references/redaction.md`).
 
 ### Step 7: Capture cohost invite links
 
@@ -535,16 +535,17 @@ Store the full mapping keyed by `handle` (the Substack username without `@`) for
 
 ### Step 8: Write results back to D1 (via the connector)
 
-D1 is the system of record for managed fields. This step has TWO parts — one call for the show's managed columns (`set_show_schedule`), then one call per cohost for the invite-link junctions (`set_show_cohost_invite`). Both tools proxy to the Data Worker server-side and stamp the actor for you.
+D1 is the system of record for managed fields. This step has TWO parts — one call for the show's managed columns (`live_schedule`, action `set_schedule`), then one call per cohost for the invite-link junctions (`live_schedule`, action `set_cohost_invite`). Both actions proxy to the Data Worker server-side and stamp the actor for you.
 
 **Workspace scoping** is enforced server-side (the tools take a show id and resolve the show in D1; you can't accidentally touch a different publication's data). The local `wix-latest.json` file is NO LONGER written by this skill — D1 is authoritative.
 
 #### 8a: Write the show's managed fields
 
-Call `set_show_schedule` with only the fields that have new values. If the stream key stayed masked, send only `substack_livestream_url` (no `schedule_state`, no `restream_stream_key`): see `references/stream-key-reveal.md`.
+Call `live_schedule` (action `set_schedule`) with only the fields that have new values. If the stream key stayed masked, send only `substack_livestream_url` (no `schedule_state`, no `restream_stream_key`): see `references/stream-key-reveal.md`.
 
 ```
-set_show_schedule({
+live_schedule({
+  action: "set_schedule",
   showId: <show.id>,
   schedule_state: "substack_scheduled",
   substack_livestream_url: "<Link to stream value>",
@@ -558,7 +559,7 @@ Note on field names: the tool takes snake_case (`substack_livestream_url`, `rest
 
 #### 8b: Write cohost invite URLs
 
-For each person in the show's `hosts[]` and `guests[]` arrays (NOT `primaryHost` — primary hosts aren't cohosts and don't get invite links), call `set_show_cohost_invite` with the captured `cohostInviteLink`.
+For each person in the show's `hosts[]` and `guests[]` arrays (NOT `primaryHost` — primary hosts aren't cohosts and don't get invite links), call `live_schedule` (action `set_cohost_invite`) with the captured `cohostInviteLink`.
 
 **Resolve which array each cohost belongs to.** Cohosts in `hosts[]` use `junction: "hosts"`; cohosts in `guests[]` use `junction: "guests"`. The arrays come from the snapshot read in Step 0.
 
@@ -574,7 +575,8 @@ For each person in the show's `hosts[]` and `guests[]` arrays (NOT `primaryHost`
 **Per-cohost write** (the tool leaves the field alone if you don't call it; pass an explicit `null` to clear it):
 
 ```
-set_show_cohost_invite({
+live_schedule({
+  action: "set_cohost_invite",
   showId: <show.id>,
   contributorId: <host.id or guest.id from the snapshot>,
   junction: "hosts",              // or "guests"
@@ -588,7 +590,7 @@ If the call reports the junction row is missing (`not_found`), the cohost isn't 
 
 #### 8c: No local file write
 
-This skill does not touch `BroadBanner/Social-Distribution/wix-latest.json`. D1 is the source of truth, served by `list_schedulable_shows`; the legacy local `wix-latest.json` file and the `banner-admin wix-poller` that wrote it are deprecated and may be absent or stale. Skill writes flow through the connector tools exclusively. Do NOT add any local-file mutation here.
+This skill does not touch `BroadBanner/Social-Distribution/wix-latest.json`. D1 is the source of truth, served by `live_schedule` (action `list`); the legacy local `wix-latest.json` file and the `banner-admin wix-poller` that wrote it are deprecated and may be absent or stale. Skill writes flow through the connector tools exclusively. Do NOT add any local-file mutation here.
 
 ### Step 9: Close the browser tab
 
@@ -631,7 +633,7 @@ Browser: {Chrome profile signed in as @handle | Claude app's browser}{; switched
      - {name}: {"invite link saved" | "already accepted (null)" | "skipped — not in API response"}
      - ...
 
-All shows updated in D1 via the set_show_schedule connector tool.
+All shows updated in D1 via the live_schedule connector tool (action set_schedule).
 The read cache will pick up the changes within 5 minutes (or immediately
 for the next fresh read).
 ```
@@ -642,7 +644,7 @@ If any shows were skipped (already scheduled per pre-check), list them separatel
 Skipped (already scheduled on Substack):
 
 1. {showTitle} — found existing scheduled live with matching title
-   set_show_schedule → schedule_state: substack_scheduled → ok:true
+   live_schedule (action set_schedule) → schedule_state: substack_scheduled → ok:true
 ```
 
 If any shows failed, list them separately with the failure reason — distinguishing between

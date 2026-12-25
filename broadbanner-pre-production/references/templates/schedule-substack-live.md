@@ -21,12 +21,12 @@ This task drives a browser on this computer (there is no Substack scheduling API
 
 Invoke the skill; it fetches show data via the connector's admin tools and handles the Substack automation internally.
 
-1. Calls `list_schedulable_shows({ states: ["title_customized"] })` via the connector (served fresh each call).
+1. Calls `live_schedule({ action: "list", states: ["title_customized"] })` via the connector (served fresh each call).
 2. Filters to shows ready to schedule.
    - {{BRAND_ISOLATION}}
 3. Applies the default 7-day scheduling horizon.
 4. If no eligible shows remain, exit quietly ("No shows ready to schedule"). This is the common case — not an error.
-5. Otherwise schedule each on Substack and write the scheduled state + captured stream credentials back to D1 via the connector tools (`set_show_schedule`, `set_show_cohost_invite`).
+5. Otherwise schedule each on Substack and write the scheduled state + captured stream credentials back to D1 via the connector tools (`live_schedule`, actions `set_schedule` and `set_cohost_invite`).
 
 ## Notes
 

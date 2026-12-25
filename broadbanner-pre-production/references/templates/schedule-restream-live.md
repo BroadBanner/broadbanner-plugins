@@ -24,12 +24,12 @@ This task covers **every** Restream account in one run. To run each browser on i
 
 Invoke the skill; it fetches show data via the connector and handles the Restream Studio automation internally.
 
-1. Calls `list_schedulable_shows({ states: ["substack_scheduled", "restream_paired", "restream_scheduled"] })` via the connector (the last state is fetched only to verify and repair already-Scheduled events).
+1. Calls `live_schedule({ action: "list", states: ["substack_scheduled", "restream_paired", "restream_scheduled"] })` via the connector (the last state is fetched only to verify and repair already-Scheduled events).
 2. Filters shows already scheduled on Substack with a non-null stream key.
    - {{BRAND_ISOLATION}}
 3. Applies the default 7-day scheduling horizon. Whether a show needs scheduling is decided by the event's badge in Restream Studio, not by D1.
 4. If no eligible shows remain, exit quietly ("No shows ready for Restream scheduling"). This is the common case — not an error.
-5. Otherwise automate Restream Studio (find the draft event by title, set date/time, pair the Substack channel, click Schedule) and write the result back via `upsert_restream_event`.
+5. Otherwise automate Restream Studio (find the draft event by title, set date/time, pair the Substack channel, click Schedule) and write the result back via `restream_events` (action `upsert`).
 6. Already-Scheduled events whose show changed after scheduling (new stream key, renamed, or moved date/time) get their Substack channel re-paired and/or are rescheduled. See the skill's `references/repair-scheduled-events.md`.
 7. If a show's Substack channel doesn't exist yet, the skill does NOT schedule it. It re-checks at the end of the run, then creates a one-shot retry task about 15 minutes out (up to 3 retries).
 

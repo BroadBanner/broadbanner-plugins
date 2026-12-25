@@ -4,11 +4,11 @@ Redact by default (Documentation `engineering/REDACT-BY-DEFAULT-DESIGN.md` §4.7
 every skill that handles a stream key, an invite or hosting link, a token or a password.
 
 1. **One tool stores it.** A secret you capture (a Substack stream key, a co-host invite link) goes to the
-   one connector tool that stores it (`set_show_schedule`, `set_show_cohost_invite`) and nowhere else: not
+   one connector tool that stores it (`live_schedule`, action `set_schedule` or `set_cohost_invite`) and nowhere else: not
    a report, a chat message, a file, memory, a note or another tool's arguments.
 2. **Show `••••` + the last 4.** When a report needs to say a secret was captured, write
    `Stream key: ••••a1b2 (saved)`. For a link, write `invite link saved`.
-3. **The connector never hands one back.** `list_schedulable_shows` returns `hasRestreamKey` and
+3. **The connector never hands one back.** `live_schedule` (action `list`) returns `hasRestreamKey` and
    `restreamKeyTail` instead of the key. Use those to decide; never ask for the full value.
 4. **A secret you see by accident stays put.** If a page, a log or a tool result shows a token, password
    or key that isn't one this skill stores, don't repeat it. Say which kind it was and where, and tell the

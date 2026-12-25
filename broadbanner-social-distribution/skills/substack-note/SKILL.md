@@ -1,6 +1,6 @@
 ---
 name: substack-note
-description: "Post a text Note to Substack, OR queue a text+image note (Substack + Bluesky + Threads) via the BroadBanner MCP connector — no local credentials, config, or tracker files. Use when the user wants to post a note, says 'post this to Substack' / 'share this as a note', or sends an image+caption. Text path: browser-posts to Substack, then queues Bluesky/Threads via post_text. Image path: no browser — post_image queues Bluesky/Threads now; Substack releases later via release-substack-text (which attaches the image). Worker KV is SoT."
+description: "Post a text Note to Substack, OR queue a text+image note (Substack + Bluesky + Threads) via the BroadBanner MCP connector — no local credentials, config, or tracker files. Use when the user wants to post a note, says 'post this to Substack' / 'share this as a note', or sends an image+caption. Text path: browser-posts to Substack, then queues Bluesky/Threads via post (kind text). Image path: no browser — post (kind image) queues Bluesky/Threads now; Substack releases later via release-substack-text (which attaches the image). Worker KV is SoT."
 metadata:
   requiresTool: banner_blast
 ---
@@ -11,8 +11,8 @@ Post a text Note to Substack, or queue a text+image note for all three platforms
 
 Two branches:
 
-- **Text note** — browser automation posts to Substack, then the skill calls the **`post_text`** tool with `substackPosted: true` (Substack recorded posted; Bluesky/Threads queued).
-- **Text+image note** — no browser here. The skill calls the **`post_image`** tool with the image (a public URL or base64 bytes); the connector uploads to R2 and queues Bluesky/Threads **immediately** (they post images via API), while Substack is left **pending** and released later by the scheduled `release-substack-text` skill, which fetches the image from R2 and posts it as a Note. (Substack has no posting API, so the image goes out on the browser-release schedule, not the instant this skill runs.)
+- **Text note** — browser automation posts to Substack, then the skill calls **`post`** (kind `text`) with `substackPosted: true` (Substack recorded posted; Bluesky/Threads queued).
+- **Text+image note** — no browser here. The skill calls **`post`** (kind `image`) with the image (a public URL or base64 bytes); the connector uploads to R2 and queues Bluesky/Threads **immediately** (they post images via API), while Substack is left **pending** and released later by the scheduled `release-substack-text` skill, which fetches the image from R2 and posts it as a Note. (Substack has no posting API, so the image goes out on the browser-release schedule, not the instant this skill runs.)
 
 **No local credentials, no config file, no tracker JSON.** Identity, the Substack handle, and the authorized series all come from the connector (the creator signed in once via WorkOS). The browser is used *only* for the actual Substack text post. This is the post-CLI path — do **not** look for `broadbanner.config.json`, `.creds/`, `~/.broadbanner/`, `banner-blast init`, a cap-token, or HMAC signing.
 
@@ -20,10 +20,10 @@ Two branches:
 
 ## Step 0: Prerequisite — the BroadBanner connector
 
-This skill calls MCP tools from the **BroadBanner connector**: `whoami` (action `context`),
-`post_text`, and (image branch) `post_image`.
+This skill calls MCP tools from the **BroadBanner connector**: `whoami` (action `context`)
+and `post` (kind `text`, or `image` on the image branch).
 
-If those tools aren't available, the connector isn't added/connected. **Stop and report:**
+If either tool isn't available, the connector isn't added/connected. **Stop and report:**
 
 > The BroadBanner connector isn't connected. In Cowork: Settings → Connectors → Add custom
 > connector → `https://mcp.broadbanner.com/mcp` → sign in (WorkOS) with your creator email.
@@ -49,8 +49,9 @@ handle; posting under the wrong account is a public mistake.
 There is no `USER_ID`, no cap-token, and no Chrome-profile config to load — the connector
 asserts identity, and the browser follows the Substack account (Step 1.5).
 
-**Entitlement (no extra check).** `post_text` / `post_image` are registered only for Core
-(`banner_blast`) accounts. If they're missing, or return 403, stop before any browser work
+**Entitlement (no extra check).** `post` is registered only for Core (`banner_blast`)
+accounts, and its `kind` list must include the kind this branch needs. If either is missing, or the
+call returns 403, stop before any browser work
 with: "⚠️ Posting to Substack needs the **Core** plan (`banner_blast`). Add it from
 https://app.broadbanner.com/pricing/membership. Nothing was posted."
 
@@ -79,7 +80,7 @@ When ambiguous: ask once — "Is this text-only, or do you want to include an im
 
 ## TEXT+IMAGE NOTE PATH (Steps A1–A3)
 
-This path uses **no browser**. The skill hands the image to the connector's **`post_image`**
+This path uses **no browser**. The skill hands the image to the connector's **`post`** (kind `image`)
 tool, which uploads it to R2 and ingests a text+image tracker: **Bluesky/Threads queue
 immediately** (they post images via API), and **Substack is left pending** for the scheduled
 `release-substack-text` skill to post via browser (it attaches the image from R2). Full
@@ -107,9 +108,9 @@ Series:   {series id}
 Ready to queue?
 ```
 
-### Step A2: Resolve the image into a `post_image` argument
+### Step A2: Resolve the image into a `post` argument
 
-`post_image` accepts the image as **either** a public URL **or** base64 bytes. Prefer the URL.
+`post` (kind `image`) accepts the image as **either** a public URL **or** base64 bytes. Prefer the URL.
 
 - **Public HTTPS URL** → pass `imageUrl` verbatim. The connector fetches it server-side; no
   download, no base64. This is the preferred path.
@@ -120,13 +121,13 @@ Validate before calling: MIME must be `image/jpeg`, `image/png`, `image/gif`, or
 `image/webp`, and the image must be ≤ 5 MB. Fail loud on violations — the connector enforces
 the same limits and will reject otherwise.
 
-### Step A3: Queue via `post_image`, then report
+### Step A3: Queue via `post` (kind `image`), then report
 
-Call **`post_image`** with `{ caption, podId, altText?, (imageUrl | imageBase64 + mime) }`.
+Call **`post`** with `{ kind: "image", caption, podId, altText?, (imageUrl | imageBase64 + mime) }`.
 Append the brand from Step 0.5 only if one was explicitly passed to this run. The caption is
 the exact note text. Response: `{ trackerId, r2Key, publicUrl }`.
 
-If `post_image` errors, surface the message and stop — common causes are an unauthorized series
+If `post` (kind `image`) errors, surface the message and stop — common causes are an unauthorized series
 (not in `PODS`), an oversized/unsupported image, or an unreachable backend. Do **not** fall
 back to a cap-token, `POST /v1/posts/media`, or a local tracker.
 
@@ -144,7 +145,8 @@ Tracker ID: {trackerId}
 No browser opened, no local files written. Worker KV is the system of record. The image is
 now in R2; the scheduled `release-substack-text` skill will fetch it and post the Substack
 Note on its next run. (If the user only wants Bluesky/Threads and no Substack, pass
-`targets: { substack: false }` to `post_image` — then Substack is recorded skipped.)
+`targets: { bluesky: true, threads: true }` in that call: only platforms set true post, and Substack
+is recorded skipped.)
 
 ---
 
@@ -311,13 +313,13 @@ If ambiguous: wait 5 seconds, reload once more, re-check. If still absent after 
 
 **ANTI-DUPLICATE GUARD:** Before any retry at any point in this workflow, verify against the profile first. A post may have succeeded even if the modal behaved unexpectedly.
 
-### Step 6: Queue Bluesky/Threads via `post_text`
+### Step 6: Queue Bluesky/Threads via `post` (kind `text`)
 
 The Substack post is already live (browser). Now hand the same text to the connector so the
-Worker queue posts Bluesky and Threads — call the **`post_text`** tool:
+Worker queue posts Bluesky and Threads — call **`post`**:
 
 ```
-post_text({ text: "<NOTE_TEXT>", substackPosted: true })
+post({ kind: "text", text: "<NOTE_TEXT>", substackPosted: true })
 ```
 
 - `text` is the **exact posted text** — no trailing space, no URL-detection space from Step 4b.
@@ -325,7 +327,7 @@ post_text({ text: "<NOTE_TEXT>", substackPosted: true })
   posted it) instead of queuing it, so the scheduled `release-substack-text` drain does not
   post it a second time. Omitting it would double-post Substack.
 - If a brand was explicitly passed to this run, `whoami` (action `context`) in Step 0.5 already
-  resolved the matching handle; no brand argument is needed on `post_text`.
+  resolved the matching handle; no brand argument is needed on `post` (kind `text`).
 - **Article note:** Bluesky and Threads have no article card, so send the note text plus a
   blank line and the article URL as `text`.
 - **Scheduled note:** skip this step. The connector can't hold Bluesky/Threads until the
@@ -333,7 +335,7 @@ post_text({ text: "<NOTE_TEXT>", substackPosted: true })
 
 Response: `{ trackerId }`. The connector schedules Bluesky/Threads downstream.
 
-**On failure:** if `post_text` errors, the **Substack post already succeeded** — do NOT
+**On failure:** if `post` (kind `text`) errors, the **Substack post already succeeded** — do NOT
 re-post on Substack. Report the queue failure separately:
 
 > The Substack note posted, but queuing Bluesky/Threads via the connector failed ({error}).
@@ -376,9 +378,9 @@ Note on latency: typical ingest→posted is 1–15 minutes on Bluesky, with Thre
 - **Never retry the Post button.** If verification is ambiguous, check the profile before any retry.
 - **Anti-duplicate guard applies to ALL retries.** Before reopening the composer, re-entering text, or re-attempting Post, check the profile first.
 - **Modal disappearing unexpectedly** on a window wider than 1200px: resize once under routing §5, start the note again, and restore the window size at the end.
-- **`post_text` fails after a successful Substack post:** do NOT re-post on Substack. Report the queue failure separately — the note is already live on Substack.
-- **`post_text` must carry `substackPosted: true`** on the text path — without it, Substack is queued and the scheduled drain double-posts the note.
-- **Connector tools missing** (`whoami` (action `context`) / `post_text` / `post_image`): the connector isn't connected. Stop and report (Step 0) — never fall back to `.creds/`, a cap-token, or the CLI.
+- **`post` (kind `text`) fails after a successful Substack post:** do NOT re-post on Substack. Report the queue failure separately — the note is already live on Substack.
+- **`post` (kind `text`) must carry `substackPosted: true`** on the text path — without it, Substack is queued and the scheduled drain double-posts the note.
+- **Connector tools missing** (`whoami`, `post`): the connector isn't connected. Stop and report (Step 0) — never fall back to `.creds/`, a cap-token, or the CLI.
 
 ### Not logged in
 
@@ -410,6 +412,6 @@ Login prompt visible instead of profile → stop, tell the user to log in manual
 
 - `references/js-verification.md` — deep dive on ProseMirror text-entry and Post-button verification.
 - `references/error-handling.md` — extended failure modes and recovery paths.
-- `../release-substack-text/SKILL.md` — the scheduled drain that posts `post_text`'s queued Substack notes (it must NOT receive ones this skill already posted, hence `substackPosted: true`).
+- `../release-substack-text/SKILL.md` — the scheduled drain that posts the Substack notes `post` queued (it must NOT receive ones this skill already posted, hence `substackPosted: true`).
 
 (The legacy gateway-cap-token and HMAC paths — and `references/bb-distro-auth.md` — were removed in the connector cutover. This skill holds no local credentials.)

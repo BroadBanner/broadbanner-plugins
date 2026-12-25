@@ -26,7 +26,7 @@ Step 2).
 ## Step R0 — Build the repair candidate list (in Step 0)
 
 For each `restream_scheduled` show inside the horizon whose `scheduledStart`
-is still in the future, find its D1 row with `list_restream_events({ workspace })`
+is still in the future, find its D1 row with `restream_events({ action: "list", workspace })`
 (one call per workspace, shared with the courtesy log). Mark the show:
 
 - `needsRepair: "channel"` when the row has `channel_created_at` and
@@ -78,7 +78,7 @@ more sets `needsRepair: "reschedule"`. If the row shows no date/time, open the
 
 ## Step R4 — Record the repair
 
-On success, call `upsert_restream_event` as in SKILL.md Step 6, with the same
+On success, call `restream_events` (action `upsert`) as in SKILL.md Step 6, with the same
 `event_id` (from the D1 row or the page), `event_status: "scheduled"`, and
 `scheduled_at: new Date().toISOString()`. The fresh `scheduled_at` clears the
 `channel_created_at > scheduled_at` signal, so the next run doesn't repair it

@@ -41,7 +41,7 @@ When the member edits the article and a set's quote is no longer in it, the list
 
 ## Posting a set
 
-Only on the member's say-so, and only an approved set: `post_text` (or `post_image`) with
+Only on the member's say-so, and only an approved set: `post` (kind `text` or `image`) with
 `articleId` and `part: "blurbs:N"`, text from that set. The connector refuses a set that isn't
 approved or whose quote is gone, and records where it went. Send each set at or after its
 `suggestedAt`; sets go out on different days, never back to back. Remove a set

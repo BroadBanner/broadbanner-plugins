@@ -44,7 +44,7 @@ document.execCommand("insertText", false, " ");
 Then poll every 3 s (up to 15 s) for the link card when the text has a URL. A missing card is
 not a failure; a wrong text is (§2).
 
-The trailing space is not part of the note: never include it in `post_text`, a tracker or a
+The trailing space is not part of the note: never include it in a `post` call's `text`, a tracker or a
 report.
 
 ## 2. Verify before Post (exact text, Post enabled)

@@ -15,7 +15,7 @@ series you host, and publish clips to TikTok/YouTube/Facebook.
 |---|---|
 | `substack-schedule-live` | Schedule upcoming show live streams in the Substack publisher dashboard — automates the "Go live with stream key" modal, invites co-hosts, captures stream credentials, and writes them back to D1. Connector-only (BroadBanner MCP admin tools). |
 | `restream-schedule-live` | Schedule upcoming show live streams as Restream events, pairing the correct Substack channel and setting the event description. Connector-only (BroadBanner MCP admin tools). |
-| `restream-publish-clip` | Publish the next Restream clip to TikTok and YouTube (and Facebook for B&B) via the Restream clips UI. The clip list comes from the connector (`list_pending_restream_clips`): only clips made after the start date, never a Manual series, one per run; the result is recorded with `mark_restream_published`. |
+| `restream-publish-clip` | Publish the next Restream clip to TikTok and YouTube (and Facebook for B&B) via the Restream clips UI. The clip list comes from the connector (`post_queue`, action `pending`, channel `restream`): only clips made after the start date, never a Manual series, one per run; the result is recorded with `post_queue` (action `mark`, channel `restream`). |
 
 > **Note:** `restream-publish-clip` needs BannerBlast (`metadata.requiresTool: banner_blast`,
 > connector cap `creators:write`), not `creator_workspace`. It rides here for now.
@@ -44,7 +44,7 @@ per lane (`broadbanner-pre-production`, opt-in).
 ## Secrets
 
 Stream keys and co-host invite links are never printed: reports show `••••` + the last 4, and the
-connector's `list_schedulable_shows` returns `hasRestreamKey` / `restreamKeyTail` instead of the key.
+connector's `live_schedule` list returns `hasRestreamKey` / `restreamKeyTail` instead of the key.
 See `references/redaction.md`.
 
 Substack masks a new live's stream key until you press **Show** / **Reveal** (2026-11).

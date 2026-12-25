@@ -9,7 +9,7 @@ irreversible click. A failed check refuses. It never "tries the other browser".
 
 ## 1. Which account, which browser
 
-Call `get_restream_workspaces` once. Find the show's or clip's series id in
+Call `restream_events` (action `workspaces`) once. Find the show's or clip's series id in
 `accounts[].workspaces[].podIds[]`; that gives the **account** (`accounts[i].id`) and the
 workspace. Route by the account, never by the series prefix (`babm-pv` lives in the SOTSP
 account's `sots` workspace, so it runs in Chrome).

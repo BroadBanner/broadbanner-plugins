@@ -456,6 +456,15 @@ For any task that drives a browser or remote connector, recommend the user click
 pause on permission prompts. That first **Run now** also confirms Chrome is logged into
 Substack (and Restream Studio).
 
+**After a plugin update that renamed connector tools, an installed task needs that click again.**
+Claude keeps a task's approvals per tool, so the next scheduled run would stop on a prompt for the new name.
+On **update**, find these tasks in `list_scheduled_tasks` (every task id, each staggered copy too:
+approvals are kept per task) and end the report with: "These runs now use renamed connector tools. Click
+**Run now** once on each, and choose Always allow when Claude asks: `<task ids>`." The 2026-12 rename
+(`post_queue`, `live_schedule`, `restream_events`) covers `release-substack-text-*`,
+`release-substack-clips-*`, `brand-account-substack-release-*`, `restream-publish-clips-*`,
+`schedule-substack-live-*` and `schedule-restream-*`.
+
 If the user hasn't installed the session cleanup agent yet (see "Session cleanup for
 local tasks"), remind them now; without it, local runs pile up until the desktop app
 crashes at launch.

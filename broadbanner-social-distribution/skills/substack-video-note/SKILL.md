@@ -69,14 +69,14 @@ This skill expects either:
 > explicit `--text`/`--clip` pair) and updates the tracker in place. It is also
 > the **browser-technique reference for `release-substack-clips`** (the scheduled
 > clip flow): that skill reuses Steps 2–7 verbatim but sources identity/data from
-> the BroadBanner MCP connector (`list_pending_clips` → `{ id, mediaUrl, caption }`)
-> and marks release via the `mark_substack_posted` tool instead of editing a
+> the BroadBanner MCP connector (`post_queue`, action `pending`, channel `substack_clips` → `{ id, mediaUrl, caption }`)
+> and marks release via `post_queue` (action `mark`, channel `substack_clips`) instead of editing a
 > tracker file. The tracker-file steps (0, 1, 8) apply to the interactive path only.
 
 > **Entitlement (`metadata.requiresTool: banner_blast`).** The interactive tracker path
 > is a local operation and is not gated here. When this skill's browser flow is driven by
 > the connector caller (`release-substack-clips`), that caller runs the `banner_blast`
-> entitlement preflight; the connector's `post_*` / release cap check is the server-side
+> entitlement preflight; the connector's own cap check is the server-side
 > backstop either way. No local preflight is performed in this file.
 
 When invoked interactively with a tracker path, fields read from the tracker:
