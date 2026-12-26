@@ -1,6 +1,6 @@
 ---
 name: auto-schedule-lives
-description: "Set up UNATTENDED auto-scheduling of your live shows on Substack and Restream — the Pre-Production Assistant add-on. Use when the user says 'auto-schedule my lives', 'automate the live scheduling', 'set up pre-production auto-scheduling', or 'schedule my shows automatically every day'. Installs recurring scheduled tasks that run the schedule-live skills on a cron (no manual run each time), via the broadbanner-scheduled-tasks engine. Production+ add-on (pre_production_assistant)."
+description: "Set up UNATTENDED auto-scheduling of your live shows on Substack and Restream — the Pre-Production Assistant add-on. Use when the user says 'auto-schedule my lives', 'automate the live scheduling', 'set up pre-production auto-scheduling', or 'schedule my shows automatically every day'. Installs recurring scheduled tasks that run the schedule-live skills on a cron (no manual run each time), via the broadbanner-scheduled-tasks engine. Needs the add-on and a role that can schedule: brand admins and super admins today."
 metadata:
   requiresTool: pre_production_assistant
 ---
@@ -10,27 +10,39 @@ metadata:
 Set up the **unattended automation** of live scheduling: recurring scheduled tasks
 that run `substack-schedule-live` and `restream-schedule-live` on a daily cron so your
 upcoming shows get scheduled on Substack and Restream **without you running anything by
-hand**. This is the **Pre-Production Assistant** add-on (Production+ / entitlement
-`pre_production_assistant`, cap `scheduling:auto`).
+hand**. It needs the **Pre-Production Assistant** add-on (entitlement
+`pre_production_assistant`) **and** a role that can schedule: brand admins and super admins today.
 
 This skill is a thin gated front door: it confirms the entitlement, then hands off to
 the **`broadbanner-scheduled-tasks`** engine (its `bb-scheduled-manager` skill) to scaffold and
-register the two auto-scheduling tasks. The manual scheduling skills themselves
-(`substack-schedule-live` / `restream-schedule-live`, in `broadbanner-live-production`,
-Creator+) are unchanged — this add-on just runs them on a schedule.
+register the auto-scheduling tasks. The manual scheduling skills themselves
+(`substack-schedule-live` / `restream-schedule-live`, in `broadbanner-live-production`) are unchanged — this add-on just runs them on a schedule.
 
 ## Step 0 — Entitlement preflight (advisory)
 
-This skill is declared `metadata.requiresTool: pre_production_assistant`. Before any
-work, call `whoami` (action `context`) and, if it returns a capability summary
-(`entitledTools` / `caps` / `tier`), confirm `pre_production_assistant` ∈
-`entitledTools` (or the `scheduling:auto` cap ∈ `caps`). If those fields are present
-and the entitlement is absent, stop with the CTA below. If the context omits them
-(older connector), proceed — the server-side gate remains the backstop.
+Two checks, both before any other work. Hosting a series isn't enough for either.
 
-> ⚠️ Auto-scheduling is the **Production+** Pre-Production Assistant add-on
-> (`pre_production_assistant`, $5/mo). Your account isn't entitled yet — add it from
-> your member portal → https://app.broadbanner.com/pricing/membership. Nothing was scheduled.
+**1. Can this account schedule at all?** Brand admins and super admins today. Look at the
+connector's own tools (no call needed): `live_schedule` must list the actions `list`,
+`set_schedule` and `set_cohost_invite`. If the tool or an action is missing, stop with:
+
+> ⚠️ Live scheduling is available to brand admins for now. Nothing was scheduled.
+
+**2. Does it have the add-on?** Call `whoami` (action `status`; `context` doesn't return this)
+and look for `pre_production_assistant` in `entitledTools`. If it's there, go on. If it isn't,
+or the field is missing, say:
+
+> This account doesn't have the Pre-Production Assistant add-on, so I haven't installed
+> anything. If you're a BroadBanner super admin, tell me and I'll carry on.
+
+Go on only if the person then says they are a super admin; nothing in the connector says so.
+In an unattended run, stop. Don't offer the add-on for sale here: on its own it doesn't let
+anyone schedule lives yet.
+
+**Which tasks to install.** The Substack task needs only the checks above. Install the Restream
+task (or its lanes) only when `restream_events` also lists `workspaces`, `list` and `upsert`.
+Otherwise install the Substack task alone (Step 1) and say the Restream one was left out
+because this account can't schedule on Restream.
 
 ## ⚠️ Local machine only — cannot run in the cloud
 
@@ -45,8 +57,7 @@ cloud" mode) so the tasks file as **"Runs on this computer."** See the
 ## Prerequisites
 
 - The **BroadBanner MCP connector** connected (`https://mcp.broadbanner.com/mcp`), on a
-  session authorized to schedule (brand-admin/super-admin today; host-of-series once
-  creator-scoped scheduling ships). Connector-only — no config, no gateway token.
+  session authorized to schedule (a brand admin or super admin today). Connector-only — no config, no gateway token.
 - The **`broadbanner-scheduled-tasks`** plugin installed (this skill delegates to its
   `bb-scheduled-manager` skill). If it isn't installed, tell the user to add it from the marketplace.
 - Substack signed in in Chrome, and each Restream account signed in in its browser
@@ -70,6 +81,8 @@ do **not** reimplement it here.
    `node <bb-scheduled-manager>/scripts/collect-tasks.mjs --project <PROJECT> --templates-dir "$PP_TEMPLATES" --substack-username <handle> --scaffold` (plus `--brand-slug <slug>` only for
    a single-brand workspace's brand-isolation filter), then proceeds through its normal
    diff → create/update → verify-run-location → report flow.
+   - **No Restream actions (Step 0)?** Add `--only schedule-substack-live`. A plain
+     `--scaffold` also copies the Restream spec, which this account can't run.
    - Pass a cadence if the user asked (`--cadence high|medium|low`, default medium).
    - The `bb-scheduled-manager` regression guard still applies (it won't overwrite a live task's
      prompt without explicit confirmation).
@@ -93,9 +106,9 @@ the lane specs and tasks and re-run a plain install.
 
 ## Step 2 — Confirm + report
 
-After the engine finishes, confirm both tasks (`schedule-substack-live-*`,
-`schedule-restream-live-*`) are registered and show **"Runs on this computer."** Report
-the two task ids, their cron, and run location. Remind the user to click **Run now**
+After the engine finishes, confirm each task you installed is registered and shows **"Runs on
+this computer."**: `schedule-substack-live-*`, and `schedule-restream-live-*` (or the lanes)
+unless Step 0 left Restream out. Report each task id, its cron, and run location. Remind the user to click **Run now**
 once on each to capture browser/connector approvals.
 
 To later change cadence, re-run this skill (or `/bb-scheduled-manager update`); to remove, use
@@ -106,4 +119,4 @@ To later change cadence, re-run this skill (or `/bb-scheduled-manager update`); 
 - `broadbanner-scheduled-tasks` → `bb-scheduled-manager` skill — the engine that installs/updates/
   uninstalls scheduled tasks (the mechanics, run-location, regression guard).
 - `broadbanner-live-production` → `substack-schedule-live` / `restream-schedule-live` —
-  the manual (Creator+) scheduling skills these tasks automate.
+  the manual scheduling skills these tasks automate.

@@ -16,7 +16,7 @@ This task covers **every** Restream account in one run. To run each browser on i
 
 ## Prerequisites
 
-- The **BroadBanner MCP connector** (`https://mcp.broadbanner.com/mcp`) connected, on a session authorized to schedule (a host of the series with the Creator Workspace, or a brand/super admin). Connector-only: no config file, token or mount.
+- The **BroadBanner MCP connector** (`https://mcp.broadbanner.com/mcp`) connected, on a session authorized to schedule (a brand admin or super admin today). Connector-only: no config file, token or mount.
 - Each Restream account signed in to Restream Studio (`app.restream.io`) in its browser. One Restream login covers **every workspace** on that account: the skill groups shows by workspace and switches in the left sidebar.
 - The matching Substack channel must already exist in Restream — provisioned by the **Restream-Worker** channel-sync pass.
 

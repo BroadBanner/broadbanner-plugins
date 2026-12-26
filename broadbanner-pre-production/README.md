@@ -1,24 +1,24 @@
 # BroadBanner Pre-Production Plugin
 
-**Pre-Production Assistant** — the Production+ `pre_production_assistant` add-on ($5/mo,
-cap `scheduling:auto`). Auto-schedules your live shows on Substack and Restream on a
+**Who can use it: brand admins and super admins today**, with the Pre-Production Assistant add-on
+(`pre_production_assistant`). Hosting a series isn't enough yet. Auto-schedules your live shows on Substack and Restream on a
 recurring basis: the **unattended automation** of the manual schedule-live skills.
 
 ## What it is
 
-The billing catalog splits "scheduling" in two:
+"Scheduling" comes in two kinds:
 
-- **Manual** live scheduling (`substack-schedule-live`, `restream-schedule-live`) is the
-  Creator+ `creator_workspace` capability — you run it and it schedules your ready shows.
+- **Manual** live scheduling (`substack-schedule-live`, `restream-schedule-live`) is
+  something you run, and it schedules your ready shows.
   Those skills live in `broadbanner-live-production` and are unchanged.
-- **Automated** live scheduling is *this* add-on: recurring scheduled tasks that run
+- **Automated** live scheduling is *this* plugin: recurring scheduled tasks that run
   those skills on a daily cron so shows get scheduled without you doing anything.
 
 ## Skills
 
 | Skill | Description |
 |---|---|
-| `auto-schedule-lives` | Gated front door for the add-on. Preflights the `pre_production_assistant` entitlement, then delegates to the `broadbanner-scheduled-tasks` engine (`/bb-scheduled-manager install`) to scaffold + register the two auto-scheduling tasks from this plugin's templates. |
+| `auto-schedule-lives` | Gated front door for the add-on. Checks that the account can schedule (`live_schedule`) and has the `pre_production_assistant` add-on, then delegates to the `broadbanner-scheduled-tasks` engine (`/bb-scheduled-manager install`) to scaffold + register the two auto-scheduling tasks from this plugin's templates. |
 
 ## How it works
 
@@ -37,8 +37,9 @@ task. A lane with nothing to schedule exits before opening a browser.
 
 ## Requirements
 
-- **Production+** with the **Pre-Production Assistant** add-on (`pre_production_assistant`).
-  The skill preflights this and points you to the member portal if unmet.
+- A **brand admin or super admin** role, and the **Pre-Production Assistant** add-on
+  (`pre_production_assistant`). The skill checks both and stops if one is missing. The Restream
+  task is installed only for an account whose connector has the Restream scheduling actions.
 - The **`broadbanner-scheduled-tasks`** plugin installed (the engine this delegates to).
 - **Desktop Cowork on a local machine**, Cowork Home set to "run on your computer" (not
   the beta cloud mode) — these are browser-automation tasks that drive a browser on this
@@ -50,4 +51,4 @@ task. A lane with nothing to schedule exits before opening a browser.
 ## Related
 
 - `broadbanner-scheduled-tasks` — the generic install/update/uninstall engine.
-- `broadbanner-live-production` — the manual (Creator+) schedule-live skills this automates.
+- `broadbanner-live-production` — the manual schedule-live skills this automates.

@@ -1,6 +1,6 @@
 ---
 name: substack-schedule-live
-description: "Schedule a Substack live stream from BroadBanner show data. Use when the user says 'schedule the lives', 'schedule substack streams', or 'set up the live streams' for upcoming shows. Reads show data via the BroadBanner MCP connector's admin tools, automates the Substack 'Go live with stream key' modal via browser, invites co-hosts, captures stream credentials, and writes them back to D1. Connector-only (OAuth); authorized for a creator who hosts the series (Creator Workspace) or a brand/super admin."
+description: "Schedule a Substack live stream from BroadBanner show data. Use when the user says 'schedule the lives', 'schedule substack streams', or 'set up the live streams' for upcoming shows. Reads show data via the BroadBanner MCP connector's admin tools, automates the Substack 'Go live with stream key' modal via browser, invites co-hosts, captures stream credentials, and writes them back to D1. Connector-only (OAuth). Brand admins and super admins today."
 metadata:
   requiresTool: creator_workspace
 ---
@@ -9,7 +9,7 @@ metadata:
 
 Schedule upcoming podcast live streams on Substack using show data from the **BroadBanner MCP connector** (server `broadbanner`). The connector's admin scheduling tools serve fresh show data and accept managed-field writes, proxying to the data plane server-side — this skill never talks to `gateway.broadbanner.com` or `data.broadbanner.com` directly, and holds no credentials of its own. It automates the "Go live with stream key" modal in the Substack publisher dashboard, fills in the title and schedule, invites co-hosts, captures the generated stream URL and stream key, and writes the results back to D1 via the connector tools.
 
-This skill authenticates **only through the MCP connector**, which the creator has authorized via OAuth — there is no token file, no config file, no mount, and no request signing. The connector's scheduling tools fail closed: a session that neither **hosts the series** (a creator with the Creator Workspace → `shows:self-write`) nor holds a **brand-admin/super-admin** role gets an authorization error. If a tool call fails that way, stop and report — there is no direct-API fallback to route around it.
+This skill authenticates **only through the MCP connector**, which the creator has authorized via OAuth — there is no token file, no config file, no mount, and no request signing. The connector's scheduling tools fail closed: they are for **brand admins and super admins today**, and any other session gets an authorization error or doesn't see them at all. Hosting the series isn't enough yet. If a tool call fails that way, stop and report — there is no direct-API fallback to route around it.
 
 ## Admin scheduling tools (MCP connector `broadbanner`)
 
@@ -26,7 +26,7 @@ All data access goes through these tools — there is no `curl`, no `API_BASE`, 
 ## Prerequisites
 
 - An open browser (a Chrome profile with the Claude extension, or the Claude app's browser) must be signed in to Substack as you, an admin of each show's publication. Step 0.5 finds it (`../../references/account-routing.md`). The skill is written in Chrome tool terms; in the built-in browser use the driver table in `../../references/browser-routing.md` §3.
-- The BroadBanner MCP connector (server `broadbanner`) must be connected and the caller must be authorized to schedule these shows: either a **host of the series** (a creator with the Creator Workspace entitlement → `shows:self-write`) or a **brand-admin/super-admin**. The scheduling tools fail closed otherwise (you'll get an authorization error). No token file, config, or workspace mount is required.
+- The BroadBanner MCP connector (server `broadbanner`) must be connected and the caller must be a **brand admin or super admin** (the only people who can schedule today). The scheduling tools fail closed otherwise (you'll get an authorization error). No token file, config, or workspace mount is required.
 - D1 must contain shows with `hasLiveScheduled === "title_customized"` — surfaced by `live_schedule` (action `list`) in Step 0.
 
 ## Tool reliability and technical notes
@@ -94,12 +94,10 @@ When you report the show list to the user (Step 0) and the final summary (Step 1
 ### Step 0 preflight: Entitlement/authority check (no call)
 
 If this connector has `live_schedule` and its `action` list includes `list`, `set_schedule` and
-`set_cohost_invite`, carry on: those are offered only to a caller who can schedule (a Creator Workspace host of the series, or a brand/super admin).
+`set_cohost_invite`, carry on: those are offered only to a brand admin or super admin today.
 If the tool or one of the actions is missing, or a call returns 403 or `Invalid option … at action`, stop before any browser work with:
-"⚠️ Live scheduling needs the **Creator Workspace** (`creator_workspace`, Creator+) and you
-must host the series, or a brand/super-admin role. Add it from
-https://app.broadbanner.com/pricing/membership. Nothing was scheduled." Don't call
-`whoami` (action `context`) just to check: it doesn't return entitlement fields.
+"⚠️ Live scheduling is available to brand admins for now. Nothing was scheduled." Don't offer a plan to buy: no plan
+includes it yet. Don't call `whoami` just to check: it doesn't say who can schedule.
 
 ### Step 0: Fetch show data and run the freshness gate
 

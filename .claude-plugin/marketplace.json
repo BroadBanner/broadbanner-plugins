@@ -11,8 +11,8 @@
     {
       "name": "broadbanner-live-production",
       "source": "./broadbanner-live-production",
-      "version": "0.8.2",
-      "description": "Creator+ live-production automation for BroadBanner creators. Schedule Substack and Restream live streams for the series you host, and publish clips to TikTok, YouTube, and Facebook via the Restream clips UI. Maps to the creator_workspace entitlement (Creator+). Banner and Backbone Media's Restream account runs in the Claude built-in browser, other accounts in Chrome, with a signed-in check first.",
+      "version": "0.8.3",
+      "description": "Live-production automation for BroadBanner. Schedule Substack and Restream live streams (brand admins and super admins today), and publish clips to TikTok, YouTube, and Facebook via the Restream clips UI. Banner and Backbone Media's Restream account runs in the Claude built-in browser, other accounts in Chrome, with a signed-in check first.",
       "author": {
         "name": "Banner and Backbone Media"
       }
@@ -29,8 +29,8 @@
     {
       "name": "broadbanner-pre-production",
       "source": "./broadbanner-pre-production",
-      "version": "0.5.2",
-      "description": "Pre-Production Assistant (Production+ add-on) for BroadBanner creators. Auto-schedules your shows on Substack and Restream on a recurring basis across every brand you host — the unattended automation of the manual schedule-live skills. Maps to the pre_production_assistant entitlement (cap scheduling:auto). Installs its recurring tasks through the broadbanner-scheduled-tasks engine.",
+      "version": "0.5.3",
+      "description": "Auto-schedules BroadBanner shows on Substack and Restream on a recurring basis: the unattended automation of the manual schedule-live skills. Brand admins and super admins today, with the Pre-Production Assistant add-on (pre_production_assistant). Installs its recurring tasks through the broadbanner-scheduled-tasks engine.",
       "author": {
         "name": "Banner and Backbone Media"
       }

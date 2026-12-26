@@ -14,7 +14,7 @@ This task drives a browser on this computer (there is no Substack scheduling API
 
 ## Prerequisites
 
-- The **BroadBanner MCP connector** (`https://mcp.broadbanner.com/mcp`) connected, on a session authorized to schedule (brand-admin / super-admin today; host-of-series once creator-scoped scheduling ships). The skill is **connector-only** — no `broadbanner.config.json`, no `.creds/gateway.token`, no `BROADBANNER_ENC_PASSPHRASE`, no mount.
+- The **BroadBanner MCP connector** (`https://mcp.broadbanner.com/mcp`) connected, on a session authorized to schedule (a brand admin or super admin today). The skill is **connector-only** — no `broadbanner.config.json`, no `.creds/gateway.token`, no `BROADBANNER_ENC_PASSPHRASE`, no mount.
 - The browser signed in to Substack as the scheduling account, an admin of {{PUBLICATION_TARGET}}, open at fire time (a Chrome profile or the Claude app's browser). The skill picks it (Step 0.5); it never uses whichever profile happens to be selected.
 
 ## What to do

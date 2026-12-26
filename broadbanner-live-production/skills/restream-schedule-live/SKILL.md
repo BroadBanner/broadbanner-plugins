@@ -1,6 +1,6 @@
 ---
 name: restream-schedule-live
-description: "Schedule Restream Studio events from BroadBanner show data. Use when the user says 'schedule the restream events', 'schedule restream', 'schedule the BABM restream' or 'schedule the SOTSP restream' for upcoming shows; a run can be scoped to one Restream account or one browser lane. Reads shows and writes scheduled-event state via the BroadBanner MCP connector's admin tools, and automates the Restream scheduling UI via browser to pair the correct Substack channel. Connector-only (OAuth); authorized for a creator who hosts the series (Creator Workspace) or a brand/super admin."
+description: "Schedule Restream Studio events from BroadBanner show data. Use when the user says 'schedule the restream events', 'schedule restream', 'schedule the BABM restream' or 'schedule the SOTSP restream' for upcoming shows; a run can be scoped to one Restream account or one browser lane. Reads shows and writes scheduled-event state via the BroadBanner MCP connector's admin tools, and automates the Restream scheduling UI via browser to pair the correct Substack channel. Connector-only (OAuth). Brand admins and super admins today."
 metadata:
   requiresTool: creator_workspace
 ---
@@ -9,7 +9,7 @@ metadata:
 
 Schedule upcoming podcast live streams as Restream events using show data served by the **BroadBanner MCP connector** (server `broadbanner`). This skill automates the Restream Studio event scheduling flow — finding the draft event by show title, updating the title and date/time, pairing the correct Substack streaming channel, and clicking Schedule. After scheduling, it writes the event state back to D1 via the `restream_events` (action `upsert`) connector tool.
 
-This skill authenticates **only through the MCP connector**, which the creator has authorized via OAuth — there is no token file, no config file, no mount, and no request signing. The connector's scheduling tools fail closed: a session that neither **hosts the series** (a creator with the Creator Workspace → `shows:self-write`) nor holds a **brand-admin/super-admin** role gets an authorization error. If a tool call fails that way, stop and report — there is no direct-API fallback to route around it.
+This skill authenticates **only through the MCP connector**, which the creator has authorized via OAuth — there is no token file, no config file, no mount, and no request signing. The connector's scheduling tools fail closed: they are for **brand admins and super admins today**, and any other session gets an authorization error or doesn't see them at all. Hosting the series isn't enough yet. If a tool call fails that way, stop and report — there is no direct-API fallback to route around it.
 
 ## Scope: one lane or every account
 
@@ -54,7 +54,7 @@ All data access goes through these tools — there is no `curl`, no `API_BASE`, 
 ## Prerequisites
 
 - Each Restream account must be signed in in **its own browser** before running: Banner and Backbone Media's account in the Claude built-in browser, every other account (SOTSP) in Chrome. Read `../../references/browser-routing.md` (which browser, the signed-in check, and the built-in browser driver table).
-- The BroadBanner MCP connector (server `broadbanner`) must be connected and the caller must be authorized to schedule these shows: either a **host of the series** (a creator with the Creator Workspace entitlement → `shows:self-write`) or a **brand-admin/super-admin**. The scheduling tools fail closed otherwise (you'll get an authorization error). No token file, config, or workspace mount is required.
+- The BroadBanner MCP connector (server `broadbanner`) must be connected and the caller must be a **brand admin or super admin** (the only people who can schedule today). The scheduling tools fail closed otherwise (you'll get an authorization error). No token file, config, or workspace mount is required.
 - D1 must contain shows whose `hasLiveScheduled` is either `"substack_scheduled"` (Substack creds present, Restream channel not yet paired) OR `"restream_paired"` (channel_id present in `restream_events`, but no event_status='scheduled' write yet), AND with `hasRestreamKey: true`. Both states are reachable from the substack-schedule-live skill plus Restream-Worker's channel-sync; this skill takes them the rest of the way to `restream_scheduled` by creating the Restream event and writing `restream_events.event_status='scheduled'`. The derive pass then promotes the show to `restream_scheduled` on the next reconcile tick. Shows already at `restream_scheduled` are not scheduled again. They are fetched too, but only so already-Scheduled events can be **checked and repaired** when the show changed after scheduling (see "Repairing scheduled events" below).
 - The matching Substack channel is provisioned by the **Restream-Worker** channel sync (`broadbanner-restream`). The sync runs **immediately** whenever a show's stream key, title or start changes (the Data Worker fires an event trigger on the PATCH), plus a **5-minute** cron as a safety net. Channel names follow `"{showTitle} - {showDate}"`, and the Worker writes `channel_id` back to D1's `restream_events` row. It also **re-keys** a channel when a show is re-scheduled on Substack (new key) and removes the superseded channel when a show is renamed or moved to another date. If a channel is still missing when you reach the pairing step, **don't schedule without it**: follow Step 5a (defer, re-check later in this run, then schedule a one-shot retry). The legacy `banner-blast restream-poller` and `banner-admin schedule-live` channel paths are retired.
 
@@ -188,22 +188,17 @@ The poller (`cli:restream-poller`) owns channel metadata (`show_title`, `show_da
 
 ## Step-by-step workflow
 
-### Step 0 preflight: Entitlement/authority check (advisory)
+### Step 0 preflight: Entitlement/authority check (no call)
 
-This skill is declared `metadata.requiresTool: creator_workspace` (Creator+ live
-scheduling). Before any browser work, call `whoami` (action `context`) and, if it returns a
-capability summary (`caps` / `entitledTools` / `isAdmin` / `tier`), confirm the caller can
-schedule: either the live-scheduling cap is present (`shows:self-write` — a creator with the
-**Creator Workspace** who hosts the series — or admin `shows:write`) **or** `isAdmin`
-(brand/super admin). If those fields are present and none holds, stop **before** any browser
-work with the CTA below. If the context omits the fields (older connector), proceed — the
-scheduling tools fail closed as the backstop. `live_schedule` must list the action `list`, and
-`restream_events` the actions `workspaces`, `list` and `upsert`; a missing tool or action means the
-same as a missing cap: stop before any browser work.
+Go on only when this connector's `live_schedule` lists the action `list`, **and** its
+`restream_events` lists the actions `workspaces`, `list` and `upsert`. Those are offered only to a
+brand admin or super admin today. If a tool or one of the actions is missing, or a call returns 403
+or `Invalid option … at action`, stop **before** any browser work with:
 
-> ⚠️ Live scheduling needs the **Creator Workspace** (`creator_workspace`, Creator+) and you
-> must host the series — or a brand/super-admin role. Your account isn't authorized yet — add
-> it from your member portal → https://app.broadbanner.com/pricing/membership. Nothing was scheduled.
+> ⚠️ Live scheduling is available to brand admins for now. Nothing was scheduled.
+
+Don't offer a plan to buy: no plan includes it yet. Don't call `whoami` just to check: it doesn't
+say who can schedule.
 
 ### Step 0: Load show data and run the freshness gate
 
@@ -706,7 +701,7 @@ channels.
 - **Multiple draft events match:** When the same `defaultShowTitle` matches more than one draft event (e.g., two "Intelligent Masculinity" episodes from different weeks), prefer the one whose title is most similar to the show's `showTitle`, or the one with the most recent "Last edited" date. If ambiguous, present both to the user and ask them to choose.
 - **Extension blocks tools:** Use `read_page` for verification and `form_input` for data entry. If `left_click` is blocked, ask the user to click the element.
 - **`restream_events` (action `upsert`) errors transiently (`5xx`/network):** Retry the tool call (up to 3×, brief backoff — 500 ms → 1 s → 2 s). The tool handles upsert semantics atomically; there is no read-then-write race. After retries exhaust, report the failure for this show and continue.
-- **A tool returns an authorization error:** The connector session isn't authorized to schedule this show — you must **host the series** (a creator with the Creator Workspace entitlement) or hold a brand-admin/super-admin role. Stop the run and tell the user; there is no fallback path.
+- **A tool returns an authorization error:** Only brand admins and super admins can schedule today, and this session is neither for this show. Stop the run and tell the user; there is no fallback path.
 - **A tool returns a request-shape error (`invalid_field`, `field_not_allowed_for_actor`, missing publication, `not_found` on the show):** Fail loud with the message. Do NOT retry — a 4xx-class error indicates a bad request or a missing show in D1. For `not_found`, suggest a reconcile or manual add.
 
 ## Key technical notes

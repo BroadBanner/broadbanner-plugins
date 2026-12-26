@@ -1,12 +1,11 @@
 # BroadBanner Live Production Plugin
 
-Creator+ live-production automation for **Banner and Backbone Media** — the
-`creator_workspace` entitlement. Schedule Substack and Restream live streams for the
-series you host, and publish clips to TikTok/YouTube/Facebook.
+Live-production automation for BroadBanner. Schedule Substack and Restream live streams
+(**brand admins and super admins today**; hosting the series isn't enough yet), and publish clips to TikTok/YouTube/Facebook.
 
 > Renamed from `broadbanner-restream` (2026-07). `substack-schedule-live` moved here from
-> `broadbanner-social-distribution` so the Creator+ live-scheduling skills live in one
-> bundle that maps to the `creator_workspace` catalog tool. If you had
+> `broadbanner-social-distribution` so the live-scheduling skills live in one
+> bundle. If you had
 > `broadbanner-restream` installed, install `broadbanner-live-production` and remove the old one.
 
 ## Skills
@@ -34,12 +33,12 @@ per lane (`broadbanner-pre-production`, opt-in).
 
 ## Entitlement / authority
 
-- `substack-schedule-live` and `restream-schedule-live` are tagged
-  `metadata.requiresTool: creator_workspace` and begin with an advisory entitlement
-  preflight. Today they authorize via the BroadBanner MCP connector's admin tools
-  (brand-admin / super-admin role); the connector fails closed for a session without a
-  scheduling role. Creator-scoped scheduling (any host of a series) is a planned backend
-  change — see `Documentation/engineering/PLUGIN-TIERING-AND-ENTITLEMENT-GATING.md`.
+- `substack-schedule-live` and `restream-schedule-live` work for **brand admins and super admins
+  today**. Each starts by checking that the connector offers the actions it needs
+  (`live_schedule`, and `restream_events` for Restream), which it does only for those roles, and
+  stops before any browser work otherwise. They still carry
+  `metadata.requiresTool: creator_workspace`; that plan alone doesn't open them. Scheduling for any
+  host of a series is a planned backend change (Hub item `2026-12-25-host-live-scheduling`).
 
 ## Secrets
 

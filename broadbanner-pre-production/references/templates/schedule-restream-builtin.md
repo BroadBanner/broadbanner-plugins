@@ -23,7 +23,7 @@ This task drives Restream Studio in the Claude built-in browser on this computer
 
 ## Prerequisites
 
-- The **BroadBanner MCP connector** connected, on a session authorized to schedule these shows (a host of the series with the Creator Workspace, or a brand/super admin). Connector-only.
+- The **BroadBanner MCP connector** connected, on a session authorized to schedule these shows (a brand admin or super admin today). Connector-only.
 - The lane's Restream account(s) signed in in the Claude built-in browser.
 - The matching Substack channel already exists in Restream (the Restream-Worker channel sync makes it).
 
