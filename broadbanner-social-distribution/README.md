@@ -9,8 +9,8 @@ checks who is signed in again right before each Post and refuses on a mismatch
 (`references/account-routing.md`, `references/browser-routing.md`).
 
 > **Live-stream scheduling moved.** `substack-schedule-live` (and Restream scheduling)
-> now live in the **`broadbanner-live-production`** plugin (Creator+ / `creator_workspace`),
-> so this Core-tier plugin no longer ships an admin-only scheduling skill.
+> now live in the **`broadbanner-live-production`** plugin (Substack: hosts with Creator Workspace, Creator+, and brand admins;
+> Restream: brand admins), so this Core-tier plugin ships no scheduling skill.
 
 ## Skills
 
@@ -22,7 +22,7 @@ checks who is signed in again right before each Post and refuses on a mismatch
 | `release-substack-clips`   | MCP connector (+ browser) | **Consumer (clips).** Scheduled poller for video clips — the MCP successor to the old `refill-clip-queue` + `drain-clip-queue` pair. Calls the connector (`whoami` action `context`; `post_queue` actions `pending` and `mark`, channel `substack_clips`) — **no local creds, config, or local queue** — and posts each clip as a Substack video Note (reuses substack-video-note's in-page R2 fetch + inject). Substack-only; caps 2/run. |
 
 > Live-stream scheduling (`substack-schedule-live`, `restream-schedule-live`) lives in the
-> sibling plugin **`broadbanner-live-production`** (Creator+ / `creator_workspace`), not here.
+> sibling plugin **`broadbanner-live-production`**, not here.
 
 **Brand accounts.** Both release skills take an explicit `account: <brand>` to release a brand's managed account
 queue under your own sign-in (owner or brand admin): the handle comes from `whoami({ action: "context" }).brandAccounts`,

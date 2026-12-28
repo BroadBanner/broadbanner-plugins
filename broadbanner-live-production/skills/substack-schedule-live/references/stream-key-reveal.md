@@ -116,7 +116,7 @@ tool call, a file or a screenshot (don't take screenshots while it is revealed).
 
 Don't hang and don't guess. For this show:
 
-1. Write what you do have: `live_schedule({ action: "set_schedule", showId, substack_livestream_url })`. Leave
+1. Write what you do have: `live_schedule({ action: "set_schedule", showId, substack_livestream_url, expectUpdatedAt: CLAIM })`. Leave
    `schedule_state` at `substack_scheduling` and send **no** `restream_stream_key`.
 2. Still capture the co-host invite links (Step 7) and write them (Step 8b).
 3. Report `Stream key: not captured (Substack kept it masked); the next run recovers it`, and
@@ -134,8 +134,8 @@ in `substack_scheduling`, or a Step 2 pre-check match.
    invites** button. The dialog "Set up "{title}" live" opens on the same page.
 3. Run the snippet above with `EXPECTED_TITLE` set to that row's title, and do the
    "Before writing" check. On `ok: true`, write
-   `live_schedule({ action: "set_schedule", showId, schedule_state: "substack_scheduled", restream_stream_key: key })`
-   (add `substack_livestream_url` only if you have it from this run; this dialog doesn't show it).
+   `live_schedule({ action: "set_schedule", showId, schedule_state: "substack_scheduled", restream_stream_key: key, expectUpdatedAt: CLAIM })`
+   (add `substack_livestream_url` only if you have it from this run; this dialog doesn't show it). `CLAIM` is from Step 1 or the Recovery pass; on a conflict see `one-live-per-show.md`.
 4. Click **Close**, check the dialog closed (see "After reading"), and close the tab.
 5. Report `Stream key: ••••{tail} (recovered)`. If D1 has no `substackLivestreamUrl` for the
    show, add `Stream link: missing, copy it from the live's page on Substack`.

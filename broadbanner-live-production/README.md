@@ -1,7 +1,7 @@
 # BroadBanner Live Production Plugin
 
 Live-production automation for BroadBanner. Schedule Substack and Restream live streams
-(**brand admins and super admins today**; hosting the series isn't enough yet), and publish clips to TikTok/YouTube/Facebook.
+(Substack: hosts with Creator Workspace, for the shows they host, and brand admins; Restream: brand admins and super admins), and publish clips to TikTok/YouTube/Facebook.
 
 > Renamed from `broadbanner-restream` (2026-07). `substack-schedule-live` moved here from
 > `broadbanner-social-distribution` so the live-scheduling skills live in one
@@ -12,7 +12,7 @@ Live-production automation for BroadBanner. Schedule Substack and Restream live 
 
 | Skill | Description |
 |---|---|
-| `substack-schedule-live` | Schedule upcoming show live streams in the Substack publisher dashboard — automates the "Go live with stream key" modal, invites co-hosts, captures stream credentials, and writes them back to D1. Connector-only (BroadBanner MCP admin tools). |
+| `substack-schedule-live` | Schedule upcoming show live streams in the Substack publisher dashboard — automates the "Go live with stream key" modal, invites co-hosts, captures stream credentials, and writes them back to D1. One run per show: it claims the show first, so two hosts can't create two lives. Connector-only. |
 | `restream-schedule-live` | Schedule upcoming show live streams as Restream events, pairing the correct Substack channel and setting the event description. Connector-only (BroadBanner MCP admin tools). |
 | `restream-publish-clip` | Publish the next Restream clip to TikTok and YouTube (and Facebook for B&B) via the Restream clips UI. The clip list comes from the connector (`post_queue`, action `pending`, channel `restream`): only clips made after the start date, never a Manual series, one per run; the result is recorded with `post_queue` (action `mark`, channel `restream`). |
 
@@ -33,12 +33,15 @@ per lane (`broadbanner-pre-production`, opt-in).
 
 ## Entitlement / authority
 
-- `substack-schedule-live` and `restream-schedule-live` work for **brand admins and super admins
-  today**. Each starts by checking that the connector offers the actions it needs
-  (`live_schedule`, and `restream_events` for Restream), which it does only for those roles, and
-  stops before any browser work otherwise. They still carry
-  `metadata.requiresTool: creator_workspace`; that plan alone doesn't open them. Scheduling for any
-  host of a series is a planned backend change (Hub item `2026-12-25-host-live-scheduling`).
+- `substack-schedule-live` works for **accepted hosts with Creator Workspace** (only the shows they host;
+  a pending invite or being a guest isn't enough), **brand admins** and super admins. The Substack account must be
+  an admin of the show's publication, which is Substack's own rule.
+- `restream-schedule-live` works for **brand admins and super admins**. Restream for hosts is a later change.
+- Each starts by checking that the connector offers the actions it needs (`live_schedule`, and
+  `restream_events` for Restream) and stops before any browser work otherwise. After a plan or role change,
+  reconnect the connector: an open session keeps its old tool list.
+- **Update every copy.** From 0.9.0 the skill holds a show while it schedules it. An older copy doesn't re-check before it
+  creates the live, and no longer picks up shows an earlier run left partway.
 
 ## Secrets
 

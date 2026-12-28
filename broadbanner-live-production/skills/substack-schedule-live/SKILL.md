@@ -1,32 +1,32 @@
 ---
 name: substack-schedule-live
-description: "Schedule a Substack live stream from BroadBanner show data. Use when the user says 'schedule the lives', 'schedule substack streams', or 'set up the live streams' for upcoming shows. Reads show data via the BroadBanner MCP connector's admin tools, automates the Substack 'Go live with stream key' modal via browser, invites co-hosts, captures stream credentials, and writes them back to D1. Connector-only (OAuth). Brand admins and super admins today."
+description: "Schedule a Substack live stream from BroadBanner show data. Use when the user says 'schedule the lives', 'schedule substack streams', or 'set up the live streams' for upcoming shows. Reads show data via the BroadBanner MCP connector, automates the Substack 'Go live with stream key' modal via browser, invites co-hosts, captures stream credentials, and writes them back to D1. Connector-only (OAuth). For hosts with Creator Workspace (the shows they host) and brand admins."
 metadata:
   requiresTool: creator_workspace
 ---
 
 # Substack Schedule Live
 
-Schedule upcoming podcast live streams on Substack using show data from the **BroadBanner MCP connector** (server `broadbanner`). The connector's admin scheduling tools serve fresh show data and accept managed-field writes, proxying to the data plane server-side — this skill never talks to `gateway.broadbanner.com` or `data.broadbanner.com` directly, and holds no credentials of its own. It automates the "Go live with stream key" modal in the Substack publisher dashboard, fills in the title and schedule, invites co-hosts, captures the generated stream URL and stream key, and writes the results back to D1 via the connector tools.
+Schedule upcoming podcast live streams on Substack using show data from the **BroadBanner MCP connector** (server `broadbanner`). The connector's scheduling tools serve fresh show data and accept managed-field writes, proxying to the data plane server-side — this skill never talks to `gateway.broadbanner.com` or `data.broadbanner.com` directly, and holds no credentials of its own. It automates the "Go live with stream key" modal in the Substack publisher dashboard, fills in the title and schedule, invites co-hosts, captures the generated stream URL and stream key, and writes the results back to D1 via the connector tools.
 
-This skill authenticates **only through the MCP connector**, which the creator has authorized via OAuth — there is no token file, no config file, no mount, and no request signing. The connector's scheduling tools fail closed: they are for **brand admins and super admins today**, and any other session gets an authorization error or doesn't see them at all. Hosting the series isn't enough yet. If a tool call fails that way, stop and report — there is no direct-API fallback to route around it.
+This skill authenticates **only through the MCP connector**, which the creator has authorized via OAuth — there is no token file, no config file, no mount, and no request signing. The connector's scheduling tools fail closed. They work for **accepted hosts with Creator Workspace** (only the shows they host), **brand admins** (their brands' shows) and super admins. An invite that is still pending, or being a guest, isn't enough. If a tool call is refused, stop and report — there is no direct-API fallback to route around it.
 
-## Admin scheduling tools (MCP connector `broadbanner`)
+## Scheduling tools (MCP connector `broadbanner`)
 
 All data access goes through these tools — there is no `curl`, no `API_BASE`, no auth header, no local file:
 
 | Tool                     | Args                                                                                     | Replaces                                                                                                                                              |
 | ------------------------ | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `live_schedule` (action `list`) | `{ states: ["title_customized"] }`                                                       | `GET /v1/shows` **filtered server-side** to those states. Returns `{ generatedAt, shows: [...matching], _fetch: { cfCacheStatus, totalShows, returnedShows, age, cfRay } }`, served fresh each call. **Always pass `states`** — the unfiltered org-wide snapshot is ~600 KB and overflows the tool-result cap. |
-| `live_schedule` (action `set_schedule`) | `{ showId, schedule_state?, substack_livestream_url?, restream_stream_key? }` (any subset, snake_case) | `PATCH /v1/shows/:id`. Returns `{ ok, changed }`.                                                                                                    |
-| `live_schedule` (action `set_cohost_invite`) | `{ showId, contributorId, junction: "hosts"\|"guests", cohostInviteUrl: string\|null }`  | `PATCH /v1/shows/:id/{hosts,guests}/:contributor_id`. Returns `{ ok, changed }`.                                                                     |
+| `live_schedule` (action `list`) | `{ states: ["title_customized"] }`                                                       | `GET /v1/shows` **filtered server-side** to those states. Returns `{ generatedAt, shows: [...matching], _fetch: { scope, inProgress?, cfCacheStatus, totalShows, returnedShows, age, cfRay } }`, served fresh each call. **Always pass `states`** — the unfiltered org-wide snapshot is ~600 KB and overflows the tool-result cap. |
+| `live_schedule` (action `set_schedule`) | `{ showId, schedule_state?, substack_livestream_url?, restream_stream_key?, expectState?, expectUpdatedAt?, reclaimStale? }` | `PATCH /v1/shows/:id`. Returns `{ ok, changed, updated: { updated_at } }`.                                                                                                    |
+| `live_schedule` (action `set_cohost_invite`) | `{ showId, contributorId, junction: "hosts"\|"guests", cohostInviteUrl: string\|null, expectLivestreamUrl? }`  | `PATCH /v1/shows/:id/{hosts,guests}/:contributor_id`. Returns `{ ok, changed }`.                                                                     |
 
-`changed: false` is success — the row already matched what you sent. The tools stamp the change_log actor server-side; the skill never sets it. On a transient/`5xx` tool error, retry the call (up to 3×, brief backoff). On an authorization error, stop — the connector session isn't admin. See `references/gateway-auth.md` for the full tool reference.
+`changed: false` is success — the row already matched what you sent. The tools stamp the change_log actor server-side; the skill never sets it. On a transient/`5xx` tool error, retry the call (up to 3×, brief backoff). On an authorization error, stop and give the tool's own message. An error of `schedule_state_conflict` means another run has this show: see `references/one-live-per-show.md`. See `references/gateway-auth.md` for the full tool reference.
 
 ## Prerequisites
 
-- An open browser (a Chrome profile with the Claude extension, or the Claude app's browser) must be signed in to Substack as you, an admin of each show's publication. Step 0.5 finds it (`../../references/account-routing.md`). The skill is written in Chrome tool terms; in the built-in browser use the driver table in `../../references/browser-routing.md` §3.
-- The BroadBanner MCP connector (server `broadbanner`) must be connected and the caller must be a **brand admin or super admin** (the only people who can schedule today). The scheduling tools fail closed otherwise (you'll get an authorization error). No token file, config, or workspace mount is required.
+- An open browser (a Chrome profile with the Claude extension, or the Claude app's browser) must be signed in to Substack as you, an admin of each show's publication (Substack's own rule: a host who isn't one can't schedule there). Step 0.5 finds it (`../../references/account-routing.md`). The skill is written in Chrome tool terms; in the built-in browser use the driver table in `../../references/browser-routing.md` §3.
+- The BroadBanner MCP connector (server `broadbanner`) must be connected, on an account that can schedule: an accepted host with Creator Workspace, a brand admin or a super admin. If hosting was added recently and the tools are missing, reconnect the connector. No token file, config, or workspace mount is required.
 - D1 must contain shows with `hasLiveScheduled === "title_customized"` — surfaced by `live_schedule` (action `list`) in Step 0.
 
 ## Tool reliability and technical notes
@@ -94,10 +94,10 @@ When you report the show list to the user (Step 0) and the final summary (Step 1
 ### Step 0 preflight: Entitlement/authority check (no call)
 
 If this connector has `live_schedule` and its `action` list includes `list`, `set_schedule` and
-`set_cohost_invite`, carry on: those are offered only to a brand admin or super admin today.
-If the tool or one of the actions is missing, or a call returns 403 or `Invalid option … at action`, stop before any browser work with:
-"⚠️ Live scheduling is available to brand admins for now. Nothing was scheduled." Don't offer a plan to buy: no plan
-includes it yet. Don't call `whoami` just to check: it doesn't say who can schedule.
+`set_cohost_invite`, carry on: the plan or role allows it. Which shows is decided by Step 0's list.
+If the tool or one of the actions is missing, or a call returns `Invalid option … at action`, stop before any browser work with:
+"⚠️ Live scheduling needs Creator Workspace, or a brand admin role. If you have it, reconnect the BroadBanner connector and try again. Nothing was scheduled."
+On a 403 say the tool's own message instead. Don't call `whoami` just to check.
 
 ### Step 0: Fetch show data and run the freshness gate
 
@@ -106,8 +106,10 @@ This skill is connector-only — there is no project to discover, no credential 
 **Call `live_schedule({ action: "list", states: ["title_customized"] })`.** Passing `states` is required — it filters server-side to the shows ready to schedule so the result stays small (the unfiltered snapshot overflows the tool-result cap). It returns:
 
 ```
-{ generatedAt, shows: [...], _fetch: { cfCacheStatus, age, cfRay } }
+{ generatedAt, shows: [...], _fetch: { scope, inProgress?, cfCacheStatus, age, cfRay } }
 ```
+
+`_fetch.scope` is `hosted` (only shows you're an accepted host of) or `brand` (your brands' shows). `_fetch.inProgress` counts upcoming shows that are being scheduled now and were left out: `{ shows, recoverableAt? }`.
 
 Each call is served fresh — the Data-Worker KV cache and CF edge cache are bypassed server-side, so a successful call is authoritative. The per-show schema is unchanged (`hasLiveScheduled`, `substackLivestreamUrl`, nested `hosts[]`/`guests[]`/`primaryHost`), except that stream keys are never returned: use `hasRestreamKey` / `restreamKeyTail`; `restreamKey` is masked (`••••a1b2`). `hasLiveScheduled` is the wire name for the D1 `schedule_state` column (verbose vocabulary since migration 0016). The reply is the slim view: shows that started more than 2 days ago are left out (counted in `_fetch.olderOmitted`), and each show carries only the fields this skill reads. For a backfill of older shows pass `sinceDays`; pass `view: "full"` only if a field you need is missing.
 
@@ -122,14 +124,25 @@ A single stale read must **not** abort the run. The cache bypass is honored inte
 
 Because the tool has no local file to leave behind, a failed or malformed read simply throws and is retried — the "stale leftover file" and false "reconcile-lag" abort classes from the old curl+temp-file design are impossible here. Only **persistent** staleness across all 5 attempts aborts the run — and the abort diagnostic (`_fetch.cfCacheStatus`) points at the real culprit (KV vs CF edge), never a phantom reconcile fault.
 
-After the freshness gate confirms the snapshot is current, filter the `shows` array for entries where `hasLiveScheduled === "title_customized"`. If none are found (and the recovery pass below finds nothing either), report "No shows ready to schedule" and stop.
+After the freshness gate confirms the snapshot is current, filter the `shows` array for entries where `hasLiveScheduled === "title_customized"`. If none are found (and the recovery pass below finds nothing either), stop with the line that fits:
+
+- `_fetch.inProgress` is there and `recoverableAt` is in the future: "{n} show(s) being scheduled now, or a run stopped partway. Try again after {recoverableAt in the user's timezone}."
+- it is there and that time has passed: "{n} show(s) left partway by an earlier run. Run this again to recover them." With no `recoverableAt`: "…Try again in 30 minutes."
+- `scope` is `hosted`: "You're not an accepted host of any show that's ready." An invite that hasn't been accepted doesn't count, and a show needs its title set.
+- otherwise: "No shows ready to schedule".
 
 #### Recovery pass: shows a previous run left in `substack_scheduling`
 
-A run that stopped mid-show (for example while the stream key was still masked) leaves the show in `substack_scheduling`, which the `title_customized` read never returns. Also call `live_schedule({ action: "list", states: ["substack_scheduling"] })` and keep the shows whose `scheduledStart` is in the future (same horizon filter). For each, run the Step 2 pre-check:
+A run that stopped mid-show (for example while the stream key was still masked) leaves the show in `substack_scheduling`, which the `title_customized` read never returns. Also call `live_schedule({ action: "list", states: ["substack_scheduling"], recover: true })` and keep the shows whose `scheduledStart` is in the future (**not** the 7-day horizon below: these were already chosen once; list past ones with `pastDated`). Another run may be working on one right now, so **take it over first**, after Step 0.5:
+
+```
+live_schedule({ action: "set_schedule", showId, schedule_state: "substack_scheduling", reclaimStale: true })
+```
+
+It succeeds only when nobody has touched the show for 30 minutes. `schedule_state_conflict` → leave the show alone and report "being scheduled now; the next run will check it". On success keep `updated.updated_at` as `CLAIM` (Step 1) and run the Step 2 pre-check:
 
 - **Live found on Substack** and `hasRestreamKey` is false → recover the key from the scheduled list (`references/stream-key-reveal.md`, "Recovering the key"). Don't schedule it again.
-- **Live found** and `hasRestreamKey` is true → `live_schedule({ action: "set_schedule", showId, schedule_state: "substack_scheduled" })`.
+- **Live found** and `hasRestreamKey` is true → `live_schedule({ action: "set_schedule", showId, schedule_state: "substack_scheduled", expectUpdatedAt: CLAIM })`.
 - **No live found** → schedule it normally from Step 3 (the earlier run never created it).
 
 Unattended runs do this too; it only reads Substack and writes this show's own fields.
@@ -210,7 +223,7 @@ Found {N} show(s) ready to schedule (machine TZ: {MACHINE_TZ_ABBR}):
 Proceed with scheduling all?
 ```
 
-Brand-admin scheduling is production support: the operator can schedule for themselves as primary host and for another user as primary host, across multiple publications, all from one Substack account. Which browser holds that account is decided in Step 0.5 (`../../references/account-routing.md`), never by whichever profile happens to be selected.
+A host sees only the shows they host. Brand-admin scheduling is production support: the operator can schedule for themselves as primary host and for another user as primary host, across multiple publications, all from one Substack account. Which browser holds that account is decided in Step 0.5 (`../../references/account-routing.md`), never by whichever profile happens to be selected.
 
 ### Step 0.5: Find the browser signed in as you (before marking anything)
 
@@ -228,15 +241,17 @@ Substack accounts or sign out.
 Every per-show tab below (Steps 2a, 3, 10) is opened **in the matched browser**: Chrome → `select_browser` the matched
 `deviceId` first, then `tabs_create_mcp`.
 
-### Step 1: Mark show as in-progress
+### Step 1: Claim the show
 
-For the show being processed, call `live_schedule` (action `set_schedule`) to set `schedule_state = "substack_scheduling"`. This prevents duplicate scheduling if the skill is interrupted and re-run.
+Two hosts can run this for the same show. Only one may create the live: a second one e-mails every subscriber twice. So claim the show before anything else (a show taken over in the Recovery pass is already claimed; skip this step for it):
 
 ```
-live_schedule({ action: "set_schedule", showId: <show.id>, schedule_state: "substack_scheduling" })
+live_schedule({ action: "set_schedule", showId: <show.id>, schedule_state: "substack_scheduling", expectState: "title_customized" })
 ```
 
-The tool returns `{ ok, changed }` — either `changed: true` or `changed: false` is fine (both mean the row now reflects the desired state). On a transient tool error, retry the call; on an authorization error, stop (see Error handling). The tool stamps the change_log actor server-side (the creator's identity, or `skill:substack-schedule-live`); the skill never sets it.
+**Keep `updated.updated_at` from the reply as `CLAIM`.** Every later `set_schedule` for this show sends the latest one as `expectUpdatedAt` and replaces it with the new value from its reply. `references/one-live-per-show.md` has the whole rule, including what to do on each conflict.
+
+On `schedule_state_conflict`: create nothing, go to the next show and report "being scheduled by someone else". If this was a retry of a claim whose reply was lost, the claim may be your own: report "already being scheduled; the next run will check it". On a transient tool error, retry the call; on an authorization error, stop (see Error handling). The tool stamps the change_log actor server-side (the creator's identity, or `skill:substack-schedule-live`); the skill never sets it.
 
 Note: the D1 column is named `schedule_state`; the read side surfaces it on the wire as `hasLiveScheduled` for backward compat with consumers that read the legacy field name. Values use the verbose vocabulary established in migration 0016: `unscheduled`, `title_customized`, `substack_scheduling`, `substack_scheduled`, `live`, `completed`. The pre-0016 set (`pending`/`ready`/`in_progress`/`scheduled`) is no longer accepted — the CHECK constraint will reject it.
 
@@ -269,7 +284,7 @@ read_page: filter=all
 - **If a matching title is found and `hasRestreamKey` is true:** This show is already scheduled on Substack. Call `live_schedule` (action `set_schedule`) to set `schedule_state = "substack_scheduled"` (do NOT include `substack_livestream_url` or `restream_stream_key` — we don't have fresh values from Substack, and the tool leaves omitted fields alone so existing values are preserved):
 
   ```
-  live_schedule({ action: "set_schedule", showId: <show.id>, schedule_state: "substack_scheduled" })
+  live_schedule({ action: "set_schedule", showId: <show.id>, schedule_state: "substack_scheduled", expectUpdatedAt: CLAIM })
   ```
 
   Close the tab via `tabs_close_mcp`. Log the skip reason and move to the next show (Step 9).
@@ -374,7 +389,7 @@ Both delivery notification checkboxes should remain checked (they are checked by
 
 #### 4g: Click "Continue"
 
-The button should read "Continue" (because co-hosts toggle is ON). Re-check first (`../../references/account-routing.md` §5: re-select the matched profile, run the signed-in snippet in this tab; it must still match the handle with this publication in `adminOf`, else close the tab, leave the show for the Recovery pass and report it). Then click it to advance to the co-host invitation modal. If `left_click` is blocked by extension interference, ask the user to click the button.
+The button should read "Continue" (because co-hosts toggle is ON). Re-check first (`../../references/account-routing.md` §5: re-select the matched profile, run the signed-in snippet in this tab; it must still match the handle with this publication in `adminOf`, else close the tab, leave the show for the Recovery pass and report it). If the button reads "Generate stream key" or "Schedule stream" instead (no co-hosts), this click creates the live: **renew the claim first** (`references/one-live-per-show.md`). Then click it to advance to the co-host invitation modal. If `left_click` is blocked by extension interference, ask the user to click the button (that reference has the wording when the click creates the live).
 
 Wait 2 seconds for the "Invite co-hosts" modal to appear.
 
@@ -428,7 +443,13 @@ read_page: ref_id=<cohost_dialog_ref>
 → Look for button with text "Invite N co-host(s) and generate stream key"
 ```
 
-Re-check (`../../references/account-routing.md` §5) as in 4g, then click the button. If `left_click` is blocked, ask the user to click it. Wait 3–5 seconds for Substack to generate the stream credentials.
+Re-check (`../../references/account-routing.md` §5) as in 4g, then **renew the claim** right before the click, because this click creates the live:
+
+```
+live_schedule({ action: "set_schedule", showId: <show.id>, schedule_state: "substack_scheduling", expectUpdatedAt: CLAIM })
+```
+
+`schedule_state_conflict` → close the tab, create nothing, report it. On success replace `CLAIM` and click the button at once. If `left_click` is blocked, a person has to click: follow "When a person must click" in `references/one-live-per-show.md` (ask if they're ready, renew after their yes, then ask for the click). Wait 3–5 seconds for Substack to generate the stream credentials.
 
 ### Step 6: Capture stream credentials
 
@@ -548,8 +569,11 @@ live_schedule({
   schedule_state: "substack_scheduled",
   substack_livestream_url: "<Link to stream value>",
   restream_stream_key: "<Stream key value>",
+  expectUpdatedAt: CLAIM,
 })
 ```
+
+On `schedule_state_conflict` the live already exists, so never drop it silently. If the reply's `current` says `schedule_state: "substack_scheduling"` with `has_link` and `has_key` both false, someone only edited the show: send the same write **once** more with `expectUpdatedAt: current.updated_at`. If it says `has_link: false` with `has_key: true`, write the link alone, `{ showId, substack_livestream_url, expectUpdatedAt: current.updated_at }`, and go on to Step 8b. With a state past `substack_scheduling`, another run found **your** live and saved its key, but not the link, which only you have. Still `substack_scheduling`, someone saved a key by hand and yours isn't stored, so also report: "A stream key was already saved for {showTitle}; it wasn't replaced. Check it against Substack: this live's key ends in {last 4 characters}." Any other conflict, or a second one: another run saved a link for this show. Report the link you created, **skip Step 8b** and go on: "Someone else also scheduled {showTitle}. Look at the scheduled lives on Substack: if there are two for this show, delete the extra one; if there is one, leave it. The live I created: {link}". Never tell anyone to delete a live without that check: subscribers may already have been e-mailed about it.
 
 On a transient/`5xx` tool error, retry the call (up to 3×, brief backoff — 500 ms → 1 s → 2 s). On an authorization error, stop. On a request-shape error (e.g. an unknown field or a missing show), fail loud for this show — retrying won't fix it.
 
@@ -579,10 +603,11 @@ live_schedule({
   contributorId: <host.id or guest.id from the snapshot>,
   junction: "hosts",              // or "guests"
   cohostInviteUrl: "<computed URL>" | null,
+  expectLivestreamUrl: "<the link you saved in Step 8a>",
 })
 ```
 
-`cohostInviteUrl: null` clears the invite (the `accepted` case); a string sets it (the `pending` case).
+`cohostInviteUrl: null` clears the invite (the `accepted` case); a string sets it (the `pending` case). `expectLivestreamUrl` keeps your invite links off another run's live: on `schedule_state_conflict` stop writing invites for this show and report it. (Use this, not `expectUpdatedAt`: saving a key updates the show again moments later.)
 
 If the call reports the junction row is missing (`not_found`), the cohost isn't joined to the show at the D1 level — likely a contributor that was added to Wix's `hosts[]`/`guests[]` array but the reconcile cron hasn't picked it up yet. Skip with a warning and move on; the next reconcile cycle will create the junction row, and a re-run will then succeed.
 
@@ -644,6 +669,8 @@ Skipped (already scheduled on Substack):
 1. {showTitle} — found existing scheduled live with matching title
    live_schedule (action set_schedule) → schedule_state: substack_scheduled → ok:true
 ```
+
+If any shows were left alone because someone else was scheduling them, list them too: `{showTitle} — being scheduled by someone else; nothing created`.
 
 If any shows failed, list them separately with the failure reason — distinguishing between
 browser-automation failures (e.g. modal didn't open) and write failures (e.g. tool errored after retry).

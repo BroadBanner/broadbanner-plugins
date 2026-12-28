@@ -1,7 +1,7 @@
 {
   "name": "broadbanner-pre-production",
-  "version": "0.5.3",
-  "description": "Auto-schedules BroadBanner shows on Substack and Restream on a recurring basis: the unattended automation of the manual schedule-live skills. Brand admins and super admins today, with the Pre-Production Assistant add-on (pre_production_assistant). Installs its recurring tasks through the broadbanner-scheduled-tasks engine.",
+  "version": "0.6.0",
+  "description": "Auto-schedules BroadBanner shows on Substack and Restream on a recurring basis: the unattended automation of the manual schedule-live skills. For hosts (Substack, the shows they host) and brand admins (Substack and Restream) with the Pre-Production Assistant add-on (pre_production_assistant). Installs its recurring tasks through the broadbanner-scheduled-tasks engine.",
   "author": {
     "name": "Banner and Backbone Media"
   },

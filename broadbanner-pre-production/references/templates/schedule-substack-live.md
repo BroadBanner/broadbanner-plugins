@@ -14,19 +14,19 @@ This task drives a browser on this computer (there is no Substack scheduling API
 
 ## Prerequisites
 
-- The **BroadBanner MCP connector** (`https://mcp.broadbanner.com/mcp`) connected, on a session authorized to schedule (a brand admin or super admin today). The skill is **connector-only** — no `broadbanner.config.json`, no `.creds/gateway.token`, no `BROADBANNER_ENC_PASSPHRASE`, no mount.
+- The **BroadBanner MCP connector** (`https://mcp.broadbanner.com/mcp`) connected, on an account that can schedule: a host with Creator Workspace (the shows they host) or a brand admin. The skill is **connector-only** — no `broadbanner.config.json`, no `.creds/gateway.token`, no `BROADBANNER_ENC_PASSPHRASE`, no mount.
 - The browser signed in to Substack as the scheduling account, an admin of {{PUBLICATION_TARGET}}, open at fire time (a Chrome profile or the Claude app's browser). The skill picks it (Step 0.5); it never uses whichever profile happens to be selected.
 
 ## What to do
 
-Invoke the skill; it fetches show data via the connector's admin tools and handles the Substack automation internally.
+Invoke the skill; it fetches show data via the connector and handles the Substack automation internally.
 
 1. Calls `live_schedule({ action: "list", states: ["title_customized"] })` via the connector (served fresh each call).
 2. Filters to shows ready to schedule.
    - {{BRAND_ISOLATION}}
-3. Applies the default 7-day scheduling horizon.
-4. If no eligible shows remain, exit quietly ("No shows ready to schedule"). This is the common case — not an error.
-5. Otherwise schedule each on Substack and write the scheduled state + captured stream credentials back to D1 via the connector tools (`live_schedule`, actions `set_schedule` and `set_cohost_invite`).
+3. Applies the default 7-day scheduling horizon. Shows an earlier run left partway are picked up whatever their date.
+4. If no eligible shows remain and none was left partway, exit quietly with the skill's own line ("No shows ready to schedule", or that a show is being scheduled by someone else). This is the common case — not an error.
+5. Otherwise claim each show, schedule it on Substack and write the scheduled state + captured stream credentials back to D1 via the connector tools (`live_schedule`, actions `set_schedule` and `set_cohost_invite`).
 
 ## Notes
 

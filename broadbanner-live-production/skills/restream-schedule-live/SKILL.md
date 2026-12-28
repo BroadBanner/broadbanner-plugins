@@ -195,7 +195,7 @@ Go on only when this connector's `live_schedule` lists the action `list`, **and*
 brand admin or super admin today. If a tool or one of the actions is missing, or a call returns 403
 or `Invalid option … at action`, stop **before** any browser work with:
 
-> ⚠️ Live scheduling is available to brand admins for now. Nothing was scheduled.
+> ⚠️ Restream scheduling is available to brand admins for now. Nothing was scheduled.
 
 Don't offer a plan to buy: no plan includes it yet. Don't call `whoami` just to check: it doesn't
 say who can schedule.

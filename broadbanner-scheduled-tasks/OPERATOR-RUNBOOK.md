@@ -101,8 +101,9 @@ project):
 
 1. Make sure the specs exist under `<PROJECT_ROOT>/.broadbanner/scheduled-tasks/`.
    If the directory is empty, the skill offers to **scaffold** the shipped
-   templates (`release-substack-clips`, `release-substack-text`,
-   `schedule-substack-live`, `schedule-restream-live`) — accept, then review each
+   templates (`release-substack-clips`, `release-substack-text`; the
+   live-scheduling ones come from `auto-schedule-lives`, and the Restream one only
+   by name) — accept, then review each
    scaffolded spec (especially `cronExpression` and the brand scoping).
 2. Say **"install the scheduled tasks"** to run `/bb-scheduled-manager install`.
 3. It collects the specs, resolves `{{VARS}}` from `broadbanner.config.json`,

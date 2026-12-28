@@ -473,11 +473,15 @@ function scaffold(specDir, templatesDir, warnings, refresh = false, sel = null, 
   for (const f of fs.readdirSync(specDir)) {
     if (f.endsWith(".md")) for (const old of listOf(readFrontmatter(path.join(specDir, f)).replaces)) replacedHere.add(old);
   }
+  const shipped = new Set(fs.readdirSync(templatesDir).filter((f) => f.endsWith(".md")).map((f) => f.replace(/\.md$/, "")));
   for (const f of fs.readdirSync(templatesDir).sort()) {
     if (!f.endsWith(".md")) continue;
     const fm = readFrontmatter(path.join(templatesDir, f));
     const id = slugify(fm.id || f.replace(/\.md$/, ""));
-    if (!selectionMatches(sel, specNames(fm, id, f))) continue; // --only: not asked for
+    const names = specNames(fm, id, f);
+    // `--only schedule-restream-live` means that template, which still ships, not the opt-in lanes that can replace it.
+    if (coerceBool(fm.optIn, false)) for (const old of listOf(fm.replaces)) if (shipped.has(old)) names.ids.delete(old);
+    if (!selectionMatches(sel, names)) continue; // --only: not asked for
     if (coerceBool(fm.bindsBrand, false)) {
       const stem = f.replace(/\.md$/, "");
       const raw = fs.readFileSync(path.join(templatesDir, f), "utf8");
