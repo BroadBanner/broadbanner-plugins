@@ -12,7 +12,7 @@ personalities, write them in the skill's own voice.
 
 ## Write
 
-1. `get_article` (the published text) and `article_blurb_sets { action: "list", articleId }`
+1. `article get` (the published text) and `article_blurb_sets { action: "list", articleId }`
    (what sets exist, their quotes and points). Stop if the article isn't published.
 2. Pick passages that are NOT already quoted and points that are not already made. Prefer a
    passage from a different section from set 1 and from every other set.

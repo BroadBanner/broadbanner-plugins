@@ -5,9 +5,9 @@ Loaded on demand from `SKILL.md`. Moved verbatim from the skill body (efficiency
 ## Script check (`news_content`)
 
 Same passes, shorter: 1–4 and 6 in full; pass 5 becomes **one-sidedness** (does the
-script present a contested claim as settled?). Use `news_content_check_pack({ contentId })`
+script present a contested claim as settled?). Use `check({ action: "pack", target: "script", contentId })`
 (paragraph 0 = headline, then the teleprompter paragraphs, outline, key points and each
-blurb) and save with `news_content_check_save({ contentId, version: pack.target.version,
+blurb) and save with `check({ action: "save", target: "script", contentId, version: pack.target.version,
 … })`. Scripts carry no `[n]`, so every stored story is a source for every paragraph.
 The pack's `references[]` holds the library documents the script cites (sections' text,
 citation, page link): check every rule the script states against that text, and run
@@ -23,9 +23,9 @@ URL) that are not a portal article or a news script:
    atomic claims (pass 1).
 2. Run passes 2–6 on each claim. There is no evidence pack: find sources with
    `news_search_stories` / `news_get_story`, `news_primary_search` /
-   `news_primary_capture`, `data_series`, `search_archive`, and web search. Every hard
+   `news_primary_capture`, `article_media data_series`, `search_archive`, and web search. Every hard
    rule of evidence applies; quote what you rely on verbatim, with its URL or story id.
-3. **Save nothing.** There is no `article_check_save` and no portal panel. Do not create
+3. **Save nothing.** There is no `check` (action `save`, target `article`) and no portal panel. Do not create
    an article to hold the check.
 4. Report as in Step 6 with the verdict line "unsaved, ad-hoc" and a per-claim result:
    supported · partial · unsupported · contradicted · could not verify (say why, e.g. a
@@ -35,7 +35,7 @@ The fresh-chat rule still applies if this chat wrote the text being checked.
 
 ## Queue mode (nightly or "check everything waiting")
 
-1. `article_checks({ action: "queue", limit: 5 })`: requested drafts first, then recent
+1. `check({ action: "queue", target: "article", limit: 5 })`: requested drafts first, then recent
    drafts whose latest revision is unchecked.
 2. For each (at most 5 per run; the rest stay queued), run Step 0.5 with its
    `articleId` (each article may resolve a different brand's fact-checker), then Steps 1–5 with

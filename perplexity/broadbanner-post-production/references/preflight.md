@@ -4,7 +4,7 @@ Efficiency plan D2: one copy of the preflight instead of one per skill, and **no
 call** for it.
 
 The BroadBanner connector registers the articles tools (`writing_session`,
-`get_writing_context`, `create_article`, `article_check_pack`, …) **only** for an account
+`writing_context`, `article_save`, `check`, …) **only** for an account
 that holds the Production+ add-on (`post_production_distribution`) or is an admin. So:
 
 - **The tool this step needs is in the connector, and the step's action (and target, if

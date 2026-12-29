@@ -1,6 +1,6 @@
 # Voice Settings — Field Map
 
-Reference for the **Voice tuning** mode of `article-write`. `get_voice` / `set_voice`
+Reference for the **Voice tuning** mode of `article-write`. `voice get` / `voice set`
 read and write one `voice_profiles` row per brand or series. The MCP tool schema is
 authoritative for exact key names; this file maps plain-language requests onto fields.
 
@@ -30,7 +30,7 @@ authoritative for exact key names; this file maps plain-language requests onto f
 | `dontRules`        | up to 25 rules, each ≤ 200 chars                | "never say 'folks'", "no rhetorical questions" |
 | `preferredTerms`   | up to 50 `{ use, insteadOf? }`                  | "say 'unhoused', not 'homeless'" |
 | `signoff`          | text ≤ 300                                      | "end every piece with…" |
-| `pinnedArticleIds` | up to 5 **published** article ids in scope      | "write like this piece" (find ids with `list_articles`) |
+| `pinnedArticleIds` | up to 5 **published** article ids in scope      | "write like this piece" (find ids with `article list`) |
 | `guideMd`          | markdown ≤ 8000                                 | house-style **rules** (how to write): attribution, numbers, word choices — "here's our style sheet" |
 | `templateMd`       | markdown ≤ 8000                                 | article **structure**: section headings in order + `[bracketed notes]` — "every column should open with…, then…", "use this outline for every piece" |
 
@@ -44,4 +44,4 @@ authoritative for exact key names; this file maps plain-language requests onto f
 - `null` clears a field (e.g. "stop forcing a sign-off" → `signoff: null`).
 - Pinned articles must already be published in the scope; the server rejects others.
 - Brand edits need the brand owner; series edits need a host of the series; admins may
-  edit either. `get_voice` returns `canEdit` — check it before proposing a change.
+  edit either. `voice get` returns `canEdit` — check it before proposing a change.

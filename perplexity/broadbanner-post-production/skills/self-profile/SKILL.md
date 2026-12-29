@@ -51,7 +51,7 @@ personalities add-on is off: say so and stop.
 1. `self_profile({ action: "sources", limit: 50 })` → `items[]` (excerpts), `counts`,
    `nextOffset`. Page with `offset` until `nextOffset` is null or you have ~150 items.
 2. Read in full the pieces that carry the most argument: up to ~12 articles
-   (`get_article` with `ref.slug`), ~5 transcripts (`self_profile({ action: "read",
+   (`article get` with `ref.slug`), ~5 transcripts (`self_profile({ action: "read",
    transcriptId: ref.transcriptId })`, paged with `offset` until `nextOffset` is null), and a
    sample of scripts (`news_get_content` with `ref.contentId`). Prefer a spread across time,
    series and form over the newest only. A transcript with no turns attributed to the member

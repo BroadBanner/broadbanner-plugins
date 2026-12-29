@@ -9,10 +9,10 @@ never reads or posts something the article no longer says.
 
 ## When
 
-Right after any save that changed the article's text: `update_article`, a `news_create_article` revise
+Right after any save that changed the article's text: `article_save update`, an `article_save create_sourced` revise
 (`articleId`), or a check-fix revision. The save result carries `refreshLinked` when something is
 behind. No `refreshLinked` means nothing is linked or everything is in step, so skip this.
-`get_article` returns the same block, so a nightly run can find work the member left after editing in
+`article get` returns the same block, so a nightly run can find work the member left after editing in
 the WebApp.
 
 ## The pass
@@ -28,10 +28,10 @@ the WebApp.
    - Nothing it says is affected: `news_manage_content { itemId, action: "edit", edits: {
      acknowledgeArticleChange: true } }`.
    - Either way it stays **pending**: the member approves it. Never pass `approve: true`.
-2. **The article's own blurbs** (`socialCopyStale` set). `get_article`, then fix the affected wording
-   with `update_article { id, socialCopy, revisionNote }`. Send the **full** object and keep each
-   platform's shape. If nothing is affected, send `update_article { id, acknowledgeSocialCopy: true }`.
-   This is allowed for a sourced article: only its body must go through `news_create_article`.
+2. **The article's own blurbs** (`socialCopyStale` set). `article get`, then fix the affected wording
+   with `article_save { action: "update", id, socialCopy, revisionNote }`. Send the **full** object and keep each
+   platform's shape. If nothing is affected, send `article_save { action: "update", id, acknowledgeSocialCopy: true }`.
+   This is allowed for a sourced article: only its body must go through `article_save create_sourced`.
 3. **Scripts with `state: posted_before_change`** already went out. Don't edit them. Name each one in
    your report ("went out before revision 4") and offer a correction post. Draft one only if the
    member asks, and never post it yourself.

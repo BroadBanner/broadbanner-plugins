@@ -2,7 +2,7 @@
 
 Used for `form: "essay"` — long-form reflection, explainers, and pieces that work through
 an idea rather than argue a single position. The essay **explores and arrives**. Voice
-comes from `get_writing_context`; this file governs structure.
+comes from `writing_context` (action `get`, target `article`); this file governs structure.
 
 ## Structure
 

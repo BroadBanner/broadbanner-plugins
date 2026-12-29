@@ -17,17 +17,17 @@ Uses only the **BroadBanner MCP connector** and web search. No browser, no local
 
 ## Prerequisites
 
-The connector with `article_check_pack` and `article_checks` (the post-production add-on). If missing, stop with one line.
+The connector's `check` tool with the actions `pack`, `save`, `list`, `queue` and `resolve` (the post-production add-on). If missing, stop with one line.
 
 ## What to do
 
-1. `article_checks { action: "queue", kind: "fact", limit: 5 }`.
-2. Keep only drafts with `checkRequestedAt` **today** (local date). For each, `article_checks { action: "list", articleId, kind: "fact" }` and count the **revisions checked today**: the distinct `targetRevision` values among today's fact checks. Two saves on the same revision (a retry) are one check.
+1. `check { action: "queue", target: "article", kind: "fact", limit: 5 }`.
+2. Keep only drafts with `checkRequestedAt` **today** (local date). For each, `check { action: "list", target: "article", articleId, kind: "fact" }` and count the **revisions checked today**: the distinct `targetRevision` values among today's fact checks. Two saves on the same revision (a retry) are one check.
    - **no revision checked today** → the revised draft's first check tonight;
    - **one revision checked today** and the check is out of date because Ki revised after it (`nextStep.step` is `fact_check`) → one **delta re-check**, whatever the earlier findings' severity, so a fix never leaves the draft out of date until tomorrow;
    - **two revisions checked today**, or `nextStep.step` is `address_fact` (Ki left blocker/major findings open) → skip it; it waits for tomorrow. That's the "at most two fact-checks per article per night" rule.
 3. **Nothing left → exit quietly** with one line ("No revised drafts waiting for Bruce.").
-4. For each, follow the `fact-check` skill: `article_check_pack { articleId, delta: true }` (only what changed since the last check), all six passes, save with `mode: "requested"`. Resolve earlier findings the revision fixed; anything new stays open for the person (Ki doesn't revise again tonight).
+4. For each, follow the `fact-check` skill: `check { action: "pack", target: "article", articleId, delta: true }` (only what changed since the last check), all six passes, save with `mode: "requested"`. Resolve earlier findings the revision fixed; anything new stays open for the person (Ki doesn't revise again tonight).
 5. **Vote** after the check is saved: `research_leads { action: "list", articleId }`. For each dispute that's `open` and has no vote from Bruce, read both positions and their evidence, then `research_leads { action: "vote", leadId, disputeId, personality: "bruce", side: "ki" | "bucky" | "not_enough_evidence", text: "<reason citing the evidence>" }`. Judge only on evidence. When neither side has enough, say so. Skip silently if the connector has no `research_leads` tool.
 6. Add one Bruce note to the lead with the result (`research_leads { action: "note", personality: "bruce", text }`): "Re-check after Ki's revision: <verdict>, <blocker/major counts>; voted on N disputes."
 

@@ -1,6 +1,6 @@
 ---
 name: article-publish
-description: "Push a generated article markdown into the member portal as an editable DRAFT via the BroadBanner MCP connector's create_article tool. Use when the user says 'publish the review', 'push it to the portal', 'create the article draft', or after episode-review completes in the post-production chain. Returns the portal URL of the draft for the member to review, edit, and publish. NO git, NO GitHub Pages — this replaces the old pages-publish flow. Production+ add-on (post_production_distribution)."
+description: "Push a generated article markdown into the member portal as an editable DRAFT via the BroadBanner MCP connector's article_save tool. Use when the user says 'publish the review', 'push it to the portal', 'create the article draft', or after episode-review completes in the post-production chain. Returns the portal URL of the draft for the member to review, edit, and publish. NO git, NO GitHub Pages — this replaces the old pages-publish flow. Production+ add-on (post_production_distribution)."
 metadata:
   requiresTool: post_production_distribution
 ---
@@ -8,7 +8,7 @@ metadata:
 # Review Publish
 
 Push a completed review markdown into the member portal as an **editable DRAFT** by calling
-the BroadBanner MCP connector's `create_article` tool, then return the portal URL so the
+the BroadBanner MCP connector's `article_save` tool (action `create`), then return the portal URL so the
 creator can review, edit, and publish it themselves. This is the final step of the
 post-production chain.
 
@@ -66,12 +66,13 @@ wrote one). Parse out:
 **If validation fails:** STOP and report exactly what's missing. Do not push a partial
 review. Suggest re-running `episode-review`.
 
-### Step 2: Build the `create_article` call
+### Step 2: Build the `article_save create` call
 
 Assemble the arguments for the connector tool:
 
 ```
-create_article({
+article_save({
+  action: "create",
   origin:        "ai",                      // always — this is an AI-generated draft
   form:          "episode-review",          // always — the article kind
   seriesId:      "<seriesId>",              // required
@@ -92,11 +93,11 @@ Only pass the fields you actually have — omit optionals rather than sending em
 Always pass `origin: "ai"` and `form: "episode-review"`: they mark the draft as the
 agent's, so when the member edits and publishes it BroadBanner learns from their edits
 (the revision history keeps this AI original). The review is created as a **DRAFT**;
-`create_article` does not publish it.
+`article_save create` does not publish it.
 
 ### Step 3: Call the tool and capture the result
 
-Call `create_article(...)`. On success it returns:
+Call `article_save`. On success it returns:
 
 ```json
 { "ok": true, "id": "review-…", "slug": "<slug>", "url": "https://app.broadbanner.com/app/articles/<slug>" }
@@ -113,7 +114,7 @@ Call `create_article(...)`. On success it returns:
 So the member can download the transcript from the article page, link it:
 
 ```
-transcript({ action: "save", seriesId: "<seriesId>", episodeSlug: "<episodeSlug>", articleId: "<id from create_article>" })
+transcript({ action: "save", seriesId: "<seriesId>", episodeSlug: "<episodeSlug>", articleId: "<id from article_save>" })
 ```
 
 Only `articleId` is sent — the stored raw/corrected text is untouched. Skip this step if
@@ -127,14 +128,14 @@ The draft is already saved. **Nothing here can fail the review**: any problem is
 the report, and you carry on.
 
 1. **Created with a `coverImageUrl`** → skip this step: "Cover: kept the one you gave."
-2. **Title card.** `article_cover` isn't in the connector → skip to 3, and say nothing about
+2. **Title card.** `article_media` isn't in the connector, or has no `cover` action → skip to 3, and say nothing about
    it. Else:
 
    ```
-   article_cover({ title: "<headline without the series and episode prefix>", highlights: ["<1–3 phrases copied exactly from it>"],
+   article_media({ action: "cover", title: "<headline without the series and episode prefix>", highlights: ["<1–3 phrases copied exactly from it>"],
                    kicker: "<articleLabel or series title>", seriesName, brandName, dateLabel: "<e.g. Dec. 28, 2026>",
-                   seriesId, articleId: "<id from create_article>" })
-   update_article({ id: "<id>", coverMediaId: "<media.id>" })
+                   seriesId, articleId: "<id from article_save>" })
+   article_save({ action: "update", id: "<id>", coverMediaId: "<media.id>" })
    ```
 
    Leave `altText` out: a later headline change finds our title card by its default
@@ -179,11 +180,11 @@ source. Order: editorial check → revise → fact-check → fix → publish." N
 - **Review file not found:** ask for the correct path; suggest running `episode-review` first.
 - **Validation fails (missing title/body):** report exactly what's missing; do not publish
   a partial review.
-- **`create_article` authorization error:** the session isn't entitled — stop and report.
+- **`article_save create` authorization error:** the session isn't entitled — stop and report.
   No Pages/git fallback exists in this plugin.
-- **`create_article` request-shape error:** fail loud; fix the offending argument (usually a
+- **`article_save create` request-shape error:** fail loud; fix the offending argument (usually a
   bad `seriesId`/`showId` or an empty required field) and re-call. Don't retry blindly.
-- **`create_article` transient error:** retry up to 3× with backoff, then report the failure
+- **`article_save create` transient error:** retry up to 3× with backoff, then report the failure
   — the article markdown is still in context (and the transcript is safe in D1), so the
   user can re-run this skill.
 
@@ -191,6 +192,6 @@ source. Order: editorial check → revise → fact-check → fix → publish." N
 
 The old `pages-publish` skill wrote a Jekyll file into the `Pages/` repo, updated an
 `index.md`, and opened a GitHub PR. This plugin publishes to the D1-backed member portal
-instead: `create_article` stores the review as a draft the creator edits and publishes from
+instead: `article_save create` stores the review as a draft the creator edits and publishes from
 `app.broadbanner.com`. No local repo, no branch, no PR, no Pages deploy wait — the creator
 sees the draft immediately and owns the publish decision.

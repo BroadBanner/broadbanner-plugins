@@ -108,7 +108,9 @@ spec carries `desk:` and `personas:` so a scoped request installs only those run
 
 **"Runs it" is each spec's `personas:` line, and it decides whose run is whose.** Install, pause,
 resume and uninstall all select by it: a name takes every row that lists it, a desk takes all of that
-desk's rows, a task id takes that row.
+desk's rows, a task id takes that row. A longer form of a name means the value `NAME_ALIASES` in
+`scripts/collect-tasks.mjs` gives it, for pause, resume and uninstall too. If a name matches no row, say so and
+show the table's tasks.
 
 When the user scopes the request ("install the nightly runs for the writing desk", "…for
 <a name>", "the checking desk", "…for <two names>"):
@@ -125,8 +127,8 @@ When the user scopes the request ("install the nightly runs for the writing desk
    (the roster in the project instructions says which one this
    is). If they ask for the other desk's runs here, tell them to run the install from that
    project's chat instead and stop. A project that declares **both desks, or none** (one project
-   for everything) holds **both**: install either desk's runs here, and "the nightly runs" or
-   "the team" there means all four runs.
+   for everything) holds **both**: install either desk's runs here, and "the nightly runs", "the
+   team" or the team's own name there means all four runs (never pass that phrase to `--only`).
 4. Run the collector with `--only` and `--templates-dir` (Step 2), e.g.
    `--templates-dir "$BN_TEMPLATES" --scaffold --only "writing"`. `tasks[]` then holds only
    the selected runs, `skipped[]` lists the specs left out, and `migrations[]` the renamed
@@ -465,7 +467,9 @@ approvals are kept per task) and end the report with: "These runs now use rename
 **Run now** once on each, and choose Always allow when Claude asks: `<task ids>`." The 2026-12 rename
 (`post_queue`, `live_schedule`, `restream_events`) covers `release-substack-text-*`,
 `release-substack-clips-*`, `brand-account-substack-release-*`, `restream-publish-clips-*`,
-`schedule-substack-live-*` and `schedule-restream-*`.
+`schedule-substack-live-*` and `schedule-restream-*`. The next one (`article`, `article_save`, `article_media`,
+`check`, `writing_context`, `style_rules`) covers every row of the Desk runs table except `library-monthly-recheck`,
+under its task id or the older id it replaces.
 
 If the user hasn't installed the session cleanup agent yet (see "Session cleanup for
 local tasks"), remind them now; without it, local runs pile up until the desktop app

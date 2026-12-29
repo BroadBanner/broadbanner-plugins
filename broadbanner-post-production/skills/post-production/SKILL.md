@@ -43,7 +43,7 @@ Step 1  section-select        → file the draft under the section named seriesT
 Step 2  transcript-download   → derive slug/title/date from the draft, download the .txt
 Step 3  transcript-correction → correct against the LIVE roster (transcript action roster)
 Step 4  episode-review        → generate review + social copy using effectiveArticleConfig
-Step 5  article-publish        → create_article → editable DRAFT in the portal
+Step 5  article-publish        → article_save  → editable DRAFT in the portal
 ```
 
 ## Step 0 — Entitlement preflight + series resolution
@@ -51,7 +51,7 @@ Step 5  article-publish        → create_article → editable DRAFT in the port
 ### Step 0a — Entitlement preflight (no call)
 
 Follow `../../references/preflight.md` before any browser work: if this connector has
-`writing_session` / `transcript` (action `roster`) / `create_article`, carry on; if not, stop with
+`writing_session` / `transcript` (action `roster`) / `article_save create`, carry on; if not, stop with
 "⚠️ Post-production publishing is the **Production+** add-on
 (`post_production_distribution`). Add it from
 https://app.broadbanner.com/pricing/membership. Nothing was generated or published."
@@ -85,7 +85,7 @@ https://app.broadbanner.com/pricing/membership. Nothing was generated or publish
      operator to disambiguate. Never guess.
 
 > The resolved roster's `showId` is the specific show instance for this review — pass it
-> through to `transcript` (action `roster`) re-calls (via `showId`) and to `create_article`
+> through to `transcript` (action `roster`) re-calls (via `showId`) and to `article_save create`
 > (`showId`, so the portal ties the review to the correct show). If the roster carries no
 > `showId` (series-level only), fall back to `seriesId` everywhere and omit `showId` on
 > publish.
@@ -164,20 +164,20 @@ hosts, guests, effectiveArticleConfig }`, `episodeSlug`, `episodeTitle`, `episod
 
 **Personality + Roles.** episode-review runs its Step 0.5 (`get_persona({ skill: "episode-review", seriesId })`; skipped silently without the add-on) and applies the series/brand **Roles** from the writing context at slot 1. Pass through any one-run override from the user's request ("without <name>", "with <name>").
 
-**Writing memory + voice.** episode-review loads `get_writing_context({ showId, form: "episode-review", keywords })` before writing (its Step 3b). That carries the brand/series voice settings, the creator's learned word choices, cuts, length and sign-off, and examples of their published reviews and social copy (same series first). Every review the creator edits and publishes improves the next one.
+**Writing memory + voice.** episode-review loads `writing_context({ action: "get", target: "article", showId, form: "episode-review", keywords })` before writing (its Step 3b). That carries the brand/series voice settings, the creator's learned word choices, cuts, length and sign-off, and examples of their published reviews and social copy (same series first). Every review the creator edits and publishes improves the next one.
 
 ## Step 5 — Review Publish
 
 **Skill:** `../article-publish/SKILL.md`
 
 **Purpose:** Push the generated markdown as an **editable DRAFT** into the member portal
-via the `create_article` connector tool, give it a cover (optional: a failure never stops the
+via the `article_save create` connector tool, give it a cover (optional: a failure never stops the
 chain), and return the portal URL. **No git, no Pages.**
 
 **Carry in:** everything from Step 4 plus `seriesId`, `showId`, `episodeDate`,
 `episodeSlug`, `transcriptId` (linked to the new article so it's downloadable there).
 
-**Carries forward:** `{ ok, id, slug, url }` from `create_article` — the
+**Carries forward:** `{ ok, id, slug, url }` from `article_save create` — the
 `https://app.broadbanner.com/app/articles/<slug>` URL for the member to review/edit/publish.
 
 ## After the chain completes

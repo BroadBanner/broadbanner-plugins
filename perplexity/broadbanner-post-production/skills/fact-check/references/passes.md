@@ -113,6 +113,6 @@ story, have got it wrong too?**
 - If you would not bet that a finding is right, phrase it as a question in the summary
   instead of filing it.
 - Prefer one well-evidenced blocker over five speculative majors.
-- Previously **dismissed** findings in `article_checks list` show what this creator
+- Previously **dismissed** findings in `check list` show what this creator
   considers a false positive. Do not re-file the same kind of finding without new
   evidence.

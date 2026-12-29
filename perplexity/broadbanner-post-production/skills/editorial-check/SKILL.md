@@ -18,14 +18,14 @@ without asking what you meant.
 ## Hard rules
 
 - **Fresh chat only.** If this conversation created or revised the article you are asked
-  to review (a `create_article`, `news_create_article` or `update_article` call for that
+  to review (an `article_save create`, `article_save create_sourced` or `article_save update` call for that
   id appears earlier in this chat), STOP: "This chat wrote that piece, so it can't review
   it independently. Open a new chat and run `/editorial-check` with the article link
   there." Do not review it anyway.
 - **If a host started you as its editing subagent** with one piece id: your context is already fresh, so the
   check above passes by itself. The load your brief told you to do replaces this skill's personality step,
   check only the one piece in the brief, save with `runContext: "subagent"`, and return counts, never the findings' text.
-- **Never edit the piece.** Do not call `update_article`, `news_create_article` or any
+- **Never edit the piece.** Do not call `article_save update`, `article_save create_sourced` or any
   write other than saving the check and resolving notes. Fixes belong to the writer or the
   human. You only file notes.
 - **Never rule on facts.** Whether a claim is true, a quote accurate or a figure right is
@@ -75,17 +75,17 @@ the same job.
 | Notes on an article (portal link, id or title) | **Article review** (Steps 1–6) |
 | Notes on a news script and its blurbs (News link, id or headline) | **Script mode**: `references/script-mode.md` |
 | "Review everything waiting" / the nightly task | **Queue mode**: `references/queue-mode.md` |
-| "What did the editor say?" / resolve a note | `article_checks { action: "list", articleId, kind: "editorial" }` / `"resolve"` (scripts: `news_content_checks`) |
+| "What did the editor say?" / resolve a note | `check { action: "list", target: "article", articleId, kind: "editorial" }` / `"resolve"` (scripts: target `script`) |
 | "Set up / remove the nightly checks" | `fact-check`'s **Nightly task** (`fact-check/references/other-modes.md`; one task runs both passes) |
 | A fact question ("is this right?") | Point them to `/fact-check` in a fresh chat |
 
 Find the article id: a portal URL ends in `/articles/` (whatever comes before it) then the slug or id; otherwise
-`list_articles({ q: "<words from the title>" })` and match the title (ask if several match). `get_article({ slug, view: "summary" })`
+`article({ action: "list", q: "<words from the title>" })` and match the title (ask if several match). `article({ action: "get", slug, view: "summary" })`
 returns the id.
 
 ## Step 1 — Build the editorial pack
 
-Call `article_check_pack({ articleId, kind: "editorial" })` (a re-check returns
+Call `check({ action: "pack", target: "article", articleId, kind: "editorial" })` (a re-check returns
 only paragraphs changed since your last pass; `delta: false` for the whole piece; `articleIds` for 2–5 parts of a series, one
 save per part). Read all of it before
 judging:
@@ -162,7 +162,7 @@ still applies.
 
 ## Step 5 — Save
 
-`article_check_save({ articleId, kind: "editorial", revision, summary, model, findings, resolves, mode, runContext })`
+`check({ action: "save", target: "article", articleId, kind: "editorial", revision, summary, model, findings, resolves, mode, runContext })`
 
 - A **published** article with an unpublished update: the pack is of the update
   (`target.pendingVersion`); send it back as `pendingVersion` (filled in from this chat's pack).

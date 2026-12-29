@@ -122,7 +122,8 @@ Extract the episode spine as internal working notes (not in the output):
 BroadBanner learns from every review this creator publishes. It compares the published text and social copy with the draft that `article-publish` filed, so the creator's edits teach the next draft. The same call carries the brand and series **voice** settings. Load it now, using the episode's main themes from Step 3 as keywords:
 
 ```
-get_writing_context({
+writing_context({
+  action: "get", target: "article",
   showId: "<showId>",          // preferred; else seriesId: "<seriesId>"
   form: "episode-review",
   keywords: [<2–5 main themes>],
@@ -190,12 +191,12 @@ They're links for readers, never sources for what was said on the show. Skip thi
 Produce the review body **and** the social distribution copy (Substack blurb, Bluesky
 post ≤300 chars, YouTube description) per the format reference's Social Distribution Copy
 section. Write it in the creator's voice from Step 3b, using the blurb exemplars. Substack copy carries no hashtags. Keep the social copy as a distinct block — `article-publish` passes it to
-`create_article` as `socialCopy`.
+`article_save create` as `socialCopy`.
 
 ### Step 5: Hold the output
 
 Keep the article markdown in context — `article-publish` pushes it straight to the portal
-via `create_article`. Optionally also write a scratch copy to
+via `article_save create`. Optionally also write a scratch copy to
 `/tmp/post-production/<seriesId>_review_<episodeSlug>.md` (handy for a long review in a
 local session), but nothing downstream may require that file: in a remote Cowork
 environment it won't outlive the session. There is no Pages directory or git write in
@@ -239,7 +240,7 @@ Before delivering, verify:
 - **`effectiveArticleConfig` missing / unconfigured (after the brand fallback):** STOP —
   ask the operator to set the review config for this series or its brand in the portal.
   No hardcoded default.
-- **`get_writing_context` fails / unavailable:** proceed with the voice preset only and
+- **`writing_context` (action `get`, target `article`) fails / unavailable:** proceed with the voice preset only and
   say so in the report.
 - **Unknown tag value (no matching reference file):** list available reference files for
   that dimension and stop. Don't fall back to a default.

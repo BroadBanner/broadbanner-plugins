@@ -5,7 +5,7 @@ writer skills, when they load the writing context. Read it once per session.
 
 ## 1. Roles (writer skills, every user, no add-on)
 
-`get_writing_context` returns `roles: [{ scope, md }]`, ordered brand → series → prompt
+`writing_context` (action `get`, target `article`) returns `roles: [{ scope, md }]`, ordered brand → series → prompt
 (most specific last; empty ones are left out). A Role says **who is writing and from what
 vantage** ("A national-security reporter who reads contracts before press releases").
 
@@ -201,8 +201,8 @@ writer's chat, and not the same chat as each other):
 
 Give each hand-off as one copy-paste line with the **portal link** (it carries the article
 id), e.g. `/editorial-check https://app.broadbanner.com/app/articles/SLUG`. The checker
-passes that article's id straight to `writing_session` / `article_check_pack`, so no step
-searches `list_articles` to find the piece again (efficiency plan D3). The server tracks the
+passes that article's id straight to `writing_session` / `check` (action `pack`, target `article`), so no step
+searches with `article list` to find the piece again (efficiency plan D3). The server tracks the
 revision: never ask the user for it.
 
 - **Editorial check:** "Open a new chat and run `/editorial-check` with the draft
@@ -211,10 +211,10 @@ revision: never ask the user for it.
 - **Fact-check:** "Open another new chat and run `/fact-check` with the draft link
   on the final revision. It checks every claim, quote and figure against its sources."
 
-**Follow the server's order.** `article_checks({ action: "list", articleId, view: "open" })`
+**Follow the server's order.** `check({ action: "list", target: "article", articleId, view: "open" })`
 returns `nextStep` (`editorial_check` · `address_editorial` · `fact_check` · `address_fact`
 · `publish`) with a one-line reason; offer that step, not a guess. A copy edit
-(`update_article` → `change.kind: "surface"`) does **not** need a new fact-check; a
+(`article_save update` → `change.kind: "surface"`) does **not** need a new fact-check; a
 `structural` change (a figure, quote, link, citation, name, paragraph or heading) does.
 
 Explain the order in one line: **editorial check → revise → fact-check on the final
@@ -222,8 +222,8 @@ revision → fix → publish.** Editorial notes rewrite text, which makes an ear
 fact-check stale; a later fact fix does not need another editorial pass.
 
 Back in the writer chat, "address the editorial notes" works like fixing fact-check
-findings: `article_checks({ action: "list", articleId, kind: "editorial" })`, revise,
-then resolve each fixed note with `article_checks({ action: "resolve", findingId,
+findings: `check({ action: "list", target: "article", articleId, kind: "editorial" })`, revise,
+then resolve each fixed note with `check({ action: "resolve", target: "article", findingId,
 status: "fixed", revision, note })`. A note that says "Flag for fact-check" is left for
 the fact-check, not answered by changing the fact.
 
@@ -380,7 +380,7 @@ The connector and Data enforce these.
 You rarely pass anything yourself: with one personality loaded, the connector fills
 in who is acting and the revision you last read.
 
-- **Who is acting.** Writing saves (`create_article`, `update_article`, `news_create_article`,
+- **Who is acting.** Writing saves (`article_save create`, `article_save update`, `article_save create_sourced`,
   `news_save_content`, `news_manage_content` edit, `personality_memory` remember/forget,
   `persona_lessons` learn) take `actingPersona` (a loaded personality's id). Pass it
   only when **more than one** member is loaded in this chat; leave it out for the member's own
@@ -394,11 +394,11 @@ in who is acting and the revision you last read.
 - **Work from the newest text.** Every revise is checked against the revision it was based on
   (`baseRevision` for articles, `baseVersion` for scripts; filled in from your last read).
   `409 stale_base` means someone saved a newer version since you read it: read it again
-  (`get_article` / `news_get_content`) and redo your change on the newest text. Never merge
+  (`article get` / `news_get_content`) and redo your change on the newest text. Never merge
   by hand and never paste your old copy over theirs.
 - **Anchor line.** A save made as a personality returns `anchor` (e.g. "Acting as <name> v3."). Keep
   speaking as that personality; if it isn't the one you expected, tell the member in one line.
-- **How a check ran.** `article_check_save` and the script check save take `runContext`:
+- **How a check ran.** `check save` (article or script) takes `runContext`:
   `subagent` when the check ran in its own fresh context (a separate chat or a subagent),
   `inline` when it ran inside the writing chat. Inline checks show as "Not independently
   checked" in the portal, so prefer a fresh context.

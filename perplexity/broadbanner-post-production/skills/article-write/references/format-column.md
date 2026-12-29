@@ -2,12 +2,12 @@
 
 Used for `form: "column"` — a recurring, personality-driven piece for a series or brand
 (a weekly column, a regular dispatch). Readers come back for the **columnist's voice and
-the recurring shape** as much as for the topic. Voice comes from `get_writing_context`;
+the recurring shape** as much as for the topic. Voice comes from `writing_context` (action `get`, target `article`);
 this file governs structure.
 
 ## Recurring shape first
 
-Before drafting, read the exemplars from `get_writing_context` that are columns in the
+Before drafting, read the exemplars from `writing_context` (action `get`, target `article`) that are columns in the
 same series (`form: "column"`, `own: true`). If the column has an established shape — a
 standing intro line, named recurring segments, a numbered list, a sign-off — **reproduce
 that shape exactly**. The structure below is the default only when there's no precedent.

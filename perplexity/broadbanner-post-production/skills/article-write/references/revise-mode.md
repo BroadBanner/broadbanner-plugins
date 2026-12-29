@@ -6,30 +6,30 @@ Loaded on demand from `SKILL.md`. Moved from the skill body (efficiency plan D1)
 
 When the user asks for changes to a draft (this run's, or an existing one):
 
-1. Identify the article: from this session's `create_article` result, or
-   `list_articles({ q: "<words from the title>" })` → match, then `get_article({ slug })` for
+1. Identify the article: from this session's `article_save create` result, or
+   `article({ action: "list", q: "<words from the title>" })` → match, then `article({ action: "get", slug })` for
    the current body. Always pass `q`; never list the whole archive to find one piece.
-2. To show history or compare, call `list_article_revisions({ id })` and summarize
+2. To show history or compare, call `article({ action: "revisions", id })` and summarize
    (revision number, source AI/You/Imported/Restored, time, word count, note). If the
    creator has edited it since your draft, **build on their latest text** — never
    overwrite their edits with an older AI version.
-3. Re-load `get_writing_context` (and Step 0.5 with `articleId`) if this is a new session.
+3. Re-load `writing_context` (action `get`, target `article`), and Step 0.5 with `articleId`, if this is a new session.
 4. Apply the feedback and save with
-   `update_article({ id, title?, subtitle?, bodyMd?, form?, tags?, socialCopy?, revisionNote })`
+   `article_save({ action: "update", id, title?, subtitle?, bodyMd?, form?, tags?, socialCopy?, revisionNote })`
    — pass only the fields that changed; `revisionNote` is a short description of the
    change (e.g. "tightened the open, cut section 3"). It cannot publish.
 5. **Refresh the linked content, unasked.** If the save result has `refreshLinked`, run the
    pass in `../../references/linked-content.md` (the article's scripts and its own blurbs:
    rewrite only what changed as drafts, or mark them reviewed).
 6. **Episode review with a new headline** (`form: "episode-review"`, `title` changed). A cover we
-   made shows the old one. In `article_list_media`, find the image whose address is the article's
+   made shows the old one. In `article_media list`, find the image whose address is the article's
    `coverImageUrl`. It is ours when its alt text starts `Title card:` or its credit has
    `(Canva template`; any other cover is the member's: leave it, and say nothing.
    - Ours, and the article is published already → leave it.
    - Ours, and a `canva-cover` skill is in this session → follow its "Remake on a title or date
      change".
    - Our title card, no such skill → make a new one as in `../article-publish/SKILL.md` Step 3c.2.
-   - Whenever the old cover stays (published, a Canva cover without that skill, no `article_cover`
+   - Whenever the old cover stays (published, a Canva cover without that skill, no `article_media cover`
      tool, or it failed) → tell the user the cover still shows the old headline.
 7. Report the URL, the revision note and the linked items you refreshed, and remind the user to
    publish in the portal.
@@ -38,27 +38,27 @@ When the user asks for changes to a draft (this run's, or an existing one):
 
 When the user asks to "address the fact-check" (or a draft has an open check):
 
-1. `article_checks({ action: "list", articleId, kind: "fact", view: "open" })`: the status,
+1. `check({ action: "list", target: "article", articleId, kind: "fact", view: "open" })`: the status,
    the newest check, and only the **open** findings (paragraph, claim, evidence,
    suggestion). Use `view: "all"` only to show history.
 2. Fix each one in the text, using the finding's evidence; never add a new fact without a
    source. If you disagree with a finding, leave the text and tell the user why; they can
    dismiss it with a note in the portal.
-3. **The attached social copy is the researcher's.** `get_article` returns `socialCopy` (the
+3. **The attached social copy is the researcher's.** `article get` returns `socialCopy` (the
    Substack / Bluesky / Threads blurbs), written from the original draft, so a corrected claim
    often survives there. With personalities on, the writer doesn't send `socialCopy`: the fix flags
    the blurbs out of date (`refreshLinked.socialCopyStale`) and the refresh pass (step 8) has
    the researcher fix them, as the researcher. Without personalities, check every blurb for each fix and, if the
-   wording is affected, send the **full** corrected object in the same `update_article`
+   wording is affected, send the **full** corrected object in the same `article_save update`
    (`socialCopy`), keeping every platform key and its shape (a string, or `{ text }`). Never
    tell the user to fix social copy in the editor when it can be done here. The article's
    **scripts** get the same pass afterwards from `refreshLinked` (step 8).
-4. Fix **every** open finding in **one** revision: one `update_article` with
+4. Fix **every** open finding in **one** revision: one `article_save update` with
    `resolves: [{ findingId, note }]` for every finding it fixes (they're marked fixed against
    the new revision in the same call). No separate resolve calls.
 5. **Series parts.** If the article is one part of a series and a fix changes a shared fact,
    claim, scorecard row or attribution, find the sibling parts
-   (`list_articles({ seriesId })`), apply the same fix to each in this session, and tell
+   (`article({ action: "list", seriesId })`), apply the same fix to each in this session, and tell
    the user which parts you changed.
 6. **Learn from the fixes** (a writer personality loaded): `../../references/personality.md` §5 with this
    `articleId`. Do it once per round, after the resolves.
@@ -71,7 +71,7 @@ When the user asks to "address the fact-check" (or a draft has an open check):
 
 When the user asks to "address the editorial notes" (or the editor's notes, by role or by name):
 
-1. `article_checks({ action: "list", articleId, kind: "editorial", view: "open" })`: the
+1. `check({ action: "list", target: "article", articleId, kind: "editorial", view: "open" })`: the
    newest editorial check's **open** notes (paragraph, lens, must/should/could,
    articleQuote, suggestion). Do the musts first.
 2. Revise the text (Revise mode). The suggestion is a direction, not a script: keep the
@@ -81,7 +81,7 @@ When the user asks to "address the editorial notes" (or the editor's notes, by r
 3. Check the social copy as above if a fix changes the framing or headline, then run the
    `refreshLinked` pass from the save result (`../../references/linked-content.md`).
 4. Apply the musts, shoulds **and** coulds you accept in **one** revision; a could never gets
-   a revision of its own. Resolve them in that same `update_article` with `resolves[]`.
+   a revision of its own. Resolve them in that same `article_save update` with `resolves[]`.
    Then learn from the fixes (a writer personality loaded): `../../references/personality.md` §5 with this
    `articleId`.
 5. Tell the user the next step is `/fact-check` in a **fresh** chat on this final

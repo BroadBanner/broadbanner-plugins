@@ -18,14 +18,14 @@ finding costs almost as much as a missed error.
 ## Hard rules
 
 - **Fresh chat only.** If this conversation created or revised the article/script you are
-  asked to check (a `create_article`, `news_create_article`, `update_article` or
+  asked to check (an `article_save create`, `article_save create_sourced`, `article_save update` or
   `news_save_content` call for that id appears earlier in this chat), STOP: "This chat
   wrote that piece, so it can't check it independently. Open a new chat and run
   `/fact-check` with the article link there." Do not check it anyway.
 - **If a host started you as its checking subagent** with one piece id: your context is already fresh, so the
   check above passes by itself. The load your brief told you to do replaces this skill's personality step,
   check only the one piece in the brief, save with `runContext: "subagent"`, and return counts, never the findings' text.
-- **Never edit the piece.** Do not call `update_article`, `news_manage_content` edits or
+- **Never edit the piece.** Do not call `article_save update`, `news_manage_content` edits or
   any write other than saving the check and resolving findings. Fixes belong to the writer
   or the human. You only file findings.
 - **Every finding carries evidence.** Quote sources and the piece **verbatim**. The server
@@ -106,15 +106,15 @@ receives a writer's Role, or the writer's or editor's layers (ignore any that a 
 | "Check everything waiting" / the nightly task | **Queue mode**: `references/other-modes.md` |
 | "Set up / remove nightly fact-checks" | **Nightly task**: `references/other-modes.md` |
 | Editor notes on whether the piece works (structure, fairness, voice) | `/editorial-check` in a fresh chat; run it **before** the fact-check |
-| "What did the check find?" / resolve a finding | `article_checks { action: "list" }` / `"resolve"` |
+| "What did the check find?" / resolve a finding | `check { action: "list", target: "article" }` / `"resolve"` |
 
 Find the article id: a portal URL ends in `/articles/` (whatever comes before it) then the slug or id; otherwise
-`list_articles({ q: "<words from the title>" })` and match the title (ask if several match). `get_article({ slug, view: "summary" })`
+`article({ action: "list", q: "<words from the title>" })` and match the title (ask if several match). `article({ action: "get", slug, view: "summary" })`
 returns the id.
 
 ## Step 1 — Build the evidence pack
 
-Call `article_check_pack({ articleId })`. On a **re-check** (an earlier fact check exists)
+Call `check({ action: "pack", target: "article", articleId })`. On a **re-check** (an earlier fact check exists)
 it returns only the paragraphs changed since then, with their sources, quotes and figures;
 `pack.delta` lists what changed, and every open finding is still there (`pack.delta` null =
 first check, full pack). Pass `delta: false` only when a change needs surrounding context.
@@ -170,7 +170,7 @@ Work paragraph by paragraph. Detailed criteria, severities and known traps are i
    contradicted · uncited. A claim attributed to an opinion source must be attributed as
    opinion in the text.
 3. **Official record.** Re-derive key figures and document claims from the publisher, not
-   the coverage: `data_series` (bls, census, fec, fpds, worldbank, owid) and
+   the coverage: `article_media data_series` (bls, census, fec, fpds, worldbank, owid) and
    `news_primary_search` / `news_primary_capture` (congress, govinfo, federal register,
    fpds contracts). Check the traps: ceiling vs obligated vs paid; fiscal vs calendar
    year; nominal vs inflation-adjusted; itemized vs total FEC money; a bill introduced vs
@@ -190,7 +190,7 @@ Work paragraph by paragraph. Detailed criteria, severities and known traps are i
    licenses/credits; `not_found` or `close` quotes; a headline or dek (paragraph 0) that
    says more than the body supports.
 
-Without the news tools, do passes 3–5 with web search plus `data_series` / primary
+Without the news tools, do passes 3–5 with web search plus `article_media data_series` / primary
 tools where available, and cite URLs in `evidence.url`.
 
 ## Step 3 — Write the findings
@@ -246,7 +246,7 @@ counts toward the verdict). **Do not re-file** an open finding that still applie
 
 ## Step 5 — Save
 
-`article_check_save({ articleId, revision, summary, stats, model, findings, resolves, mode,
+`check({ action: "save", target: "article", articleId, revision, summary, stats, model, findings, resolves, mode,
 runContext, personality, sourceRatings, ledger })`
 
 - A **published** article with an unpublished update: the pack's `target.pendingVersion` is set

@@ -1,6 +1,6 @@
 ---
 name: article-write
-description: "Write or revise an opinion piece, essay, column, or other article in a brand or series voice, saved as an editable DRAFT in the member portal. Use when the user says 'write an opinion piece', 'draft an essay', 'write my column', 'help me write an article for' a series or brand, or 'revise my draft'. Loads the series/brand voice, learned style rules, and exemplars via get_writing_context, researches the archive, confirms an outline, then saves via create_article. Also tunes voice settings and learned rules. Never publishes. Production+ add-on (post_production_distribution)."
+description: "Write or revise an opinion piece, essay, column, or other article in a brand or series voice, saved as an editable DRAFT in the member portal. Use when the user says 'write an opinion piece', 'draft an essay', 'write my column', 'help me write an article for' a series or brand, or 'revise my draft'. Loads the series/brand voice, learned style rules, and exemplars via writing_context, researches the archive, confirms an outline, then saves via article_save. Also tunes voice settings and learned rules. Never publishes. Production+ add-on (post_production_distribution)."
 metadata:
   requiresTool: post_production_distribution
 ---
@@ -19,11 +19,11 @@ creator's edit-and-publish is the signal that improves the next draft.
 
 ## Hard rules
 
-- **Never publish.** Every article this skill creates is a DRAFT. `update_article` cannot
+- **Never publish.** Every article this skill creates is a DRAFT. `article_save update` cannot
   change status, and you must not ask another tool to. Always end by telling the user to
   edit and publish in the portal.
 - **A published article is never changed live.** Revising one saves an unpublished update
-  (`pending.version` in the reply; `get_article` returns its text as `pending`: revise that,
+  (`pending.version` in the reply; `article get` returns its text as `pending`: revise that,
   not the live `article`). Tell the member readers still see the published version until they
   press **Publish update** on the article's page, and that their Substack post needs the new text too.
 - **Never copy exemplar facts.** Exemplars teach voice, structure and rhythm. Their
@@ -98,7 +98,7 @@ context alone.
 ## Step 3 — Load the writing context (required, before any drafting)
 
 Call `writing_session({ skill: "article-write", seriesId | brandId, form, keywords,
-include: ["writing"] })` (or `get_writing_context` with the same arguments). `keywords` = 3–10
+include: ["writing"] })` (or `writing_context get` with the same arguments). `keywords` = 3–10
 topic words from the request. It returns the effective `articleConfig`, the brand + series `voice` (and the merged
 `effective` voice), the creator's personal `writingStyle`, learned `profile` + `rules`,
 `exemplars`, `relatedArticles`, recent `transcripts`, and an ordered `instructions` list.
@@ -128,7 +128,7 @@ Background from the creator's own archive:
 
 1. `search_archive({ seriesId | brandId, query, limit: 10 })` with the topic. It returns
    article and transcript hits with snippets.
-2. Open the most relevant few: `get_article({ slug })` for articles,
+2. Open the most relevant few: `article({ action: "get", slug })` for articles,
    `transcript({ action: "get", transcriptId, version: "corrected" })` for transcripts (page with
    `nextOffset`). Use them to keep the piece consistent with what the series has already
    said, to reference past episodes/pieces, and to quote hosts accurately.
@@ -139,7 +139,7 @@ the member's reference library first with `reference_search`, read the section w
 `reference_get`, and cite it by section with the returned `citation` (it names the version),
 never a news story's paraphrase. Not in the library → offer to add it (`reference-library`).
 Check `get_persona`'s `referencePins` first: those are the documents the member wants used.
-After `create_article`, run `reference_verify_quote` with the `articleId` on each quoted rule
+After `article_save create`, run `reference_verify_quote` with the `articleId` on each quoted rule
 (it records the citation; a section cited without a quote → `reference_citations` `record`).
 
 Factual claims about **current events** (dates, figures, who did what this week):
@@ -201,7 +201,8 @@ Check before saving:
 Then:
 
 ```
-create_article({
+article_save({
+  action: "create",
   origin:   "ai",
   form:     "<opinion|essay|column|other>",
   seriesId: "...",            // OR brandId — never both
@@ -250,7 +251,7 @@ in this chat: a checker must not share the writer's context.
 
 ## Revise mode
 
-Read `references/revise-mode.md` and follow it whenever the user asks for changes to an existing draft, or to address fact-check findings or editorial notes (one revision per round, `resolves[]` in the same `update_article`, sibling parts, learning from the fixes).
+Read `references/revise-mode.md` and follow it whenever the user asks for changes to an existing draft, or to address fact-check findings or editorial notes (one revision per round, `resolves[]` in the same `article_save update`, sibling parts, learning from the fixes).
 
 ## Voice tuning and learned rules
 
@@ -260,7 +261,7 @@ Read `references/voice-and-rules.md` when the user asks to tune a brand or serie
 
 - **No scope resolvable / 403 on writing context:** list the creator's series and brands
   and ask; do not draft.
-- **`create_article` / `update_article` authorization error:** stop — the session isn't
+- **`article_save create` / `article_save update` authorization error:** stop — the session isn't
   entitled or doesn't own the article.
 - **`validation_failed`:** fix what `errors[]` names and save again. A corrections log in
   a draft: fix the text and put what changed in `revisionNote` (pass
@@ -269,5 +270,5 @@ Read `references/voice-and-rules.md` when the user asks to tune a brand or serie
   trim back toward the target length in the same round.
 - **Archive search empty:** proceed from the user's brief and the writing context; say
   that no archive background was found.
-- **Draft lost mid-session:** the article is in D1 — recover it with `list_articles` /
-  `get_article`, never by re-creating a duplicate.
+- **Draft lost mid-session:** the article is in D1 — recover it with `article list` /
+  `article get`, never by re-creating a duplicate.

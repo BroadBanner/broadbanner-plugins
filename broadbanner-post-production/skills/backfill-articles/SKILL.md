@@ -1,6 +1,6 @@
 ---
 name: backfill-articles
-description: "Backfill a member's article archive from already-published Substack posts. Use when the user says 'backfill my articles', 'import my Substack posts', 'add these published articles to my archive', or provides one or more published post links (with an optional series name). For each link it opens the post, captures its title, publish date, and full content as markdown, and creates a PUBLISHED article via the BroadBanner MCP connector's create_article tool — organized under the named series, or the member's BRAND when no series is given. Production+ add-on (post_production_distribution)."
+description: "Backfill a member's article archive from already-published Substack posts. Use when the user says 'backfill my articles', 'import my Substack posts', 'add these published articles to my archive', or provides one or more published post links (with an optional series name). For each link it opens the post, captures its title, publish date, and full content as markdown, and creates a PUBLISHED article via the BroadBanner MCP connector's article_save tool — organized under the named series, or the member's BRAND when no series is given. Production+ add-on (post_production_distribution)."
 metadata:
   requiresTool: post_production_distribution
 ---
@@ -77,10 +77,11 @@ For each URL in `links`:
 
 ## Step 3 — Create the article (published)
 
-For each captured post, call `create_article`:
+For each captured post, call `article_save create`:
 
 ```
-create_article({
+article_save({
+  action: "create",
   // destination — pass ONE:
   seriesId:    "<seriesId>",   // when a series was resolved
   // brandId:  "<brandId>",    // OR when organizing under the brand (no series)
@@ -96,7 +97,7 @@ create_article({
 })
 ```
 
-`create_article` returns `{ ok, id, slug }` → the portal URL is
+`article_save create` returns `{ ok, id, slug }` → the portal URL is
 `https://app.broadbanner.com/app/articles/<slug>`.
 
 Notes:
@@ -126,7 +127,7 @@ Backfilled <N> article(s) into <seriesName or brand>:
 
 ## Failure handling
 
-- **Not entitled** (`create_article` authorization error): stop and report — the session
+- **Not entitled** (`article_save create` authorization error): stop and report — the session
   isn't on the Post-Production Distribution add-on.
 - **Bad link** (draft/editor URL instead of a published post, or a 404): skip that link,
   keep going, and list it as skipped.

@@ -2,7 +2,7 @@
 
 Used for `form: "opinion"` — op-eds, arguments, hot takes with a spine. The piece makes
 **one claim** and defends it. Voice (tone, perspective, banned terms, sign-off) comes from
-`get_writing_context`; this file governs structure.
+`writing_context` (action `get`, target `article`); this file governs structure.
 
 ## Structure
 
