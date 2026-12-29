@@ -2,7 +2,7 @@
 
 Loaded on demand from `SKILL.md`. Moved verbatim from the skill body (efficiency plan D1): the rules are unchanged. Paths below are relative to the skill folder (where SKILL.md is), as in the skill itself.
 
-## Script check (BroadNews `news_content`)
+## Script check (`news_content`)
 
 Same passes, shorter: 1–4 and 6 in full; pass 5 becomes **one-sidedness** (does the
 script present a contested claim as settled?). Use `news_content_check_pack({ contentId })`
@@ -17,7 +17,7 @@ quoted rule (same severities as an article). Report before the creator approves 
 ## Ad-hoc claims (no save target)
 
 For claims the user pastes (a paragraph, a quote, a list of figures, a social post or a
-URL) that are not a portal article or a BroadNews script:
+URL) that are not a portal article or a news script:
 
 1. Number the text as paragraphs (0 = a headline if there is one) and break it into
    atomic claims (pass 1).
@@ -38,7 +38,7 @@ The fresh-chat rule still applies if this chat wrote the text being checked.
 1. `article_checks({ action: "queue", limit: 5 })`: requested drafts first, then recent
    drafts whose latest revision is unchecked.
 2. For each (at most 5 per run; the rest stay queued), run Step 0.5 with its
-   `articleId` (each article may resolve a different brand's Bruce), then Steps 1–5 with
+   `articleId` (each article may resolve a different brand's fact-checker), then Steps 1–5 with
    `mode: "requested"` if it has `checkRequestedAt`, else `"scheduled"`. Never skip the
    evidence rules to go faster.
 3. Unattended (scheduled task): **ask no questions**. If an article can't be checked
@@ -49,20 +49,24 @@ The fresh-chat rule is satisfied by construction: the scheduled task is its own 
 
 ## Nightly task
 
-The **checking desk's** runs, named for who runs them, install from the Bruce & Mo project,
-or from a whole-team (Writing team) project, which holds both desks:
+The **checking desk's** runs install from the project that declares the checking desk. A project whose
+instructions declare **both desks, or none**, holds both; there, "the nightly runs" or "the team" means
+all four runs, these two and the writing desk's:
 
-- `checking-desk-mo-bruce-check` (6:00): Mo's editorial pass on drafts with a requested
+- `checking-desk-mo-bruce-check` (6:00): the editor's pass on drafts with a requested
   editorial check (`editorial-check` Queue mode), then this skill's Queue mode.
-- `checking-desk-bruce-recheck` (8:00): Bruce's one re-check of drafts Ki revised that
-  morning (BroadNews research leads; exits quietly otherwise).
+- `checking-desk-bruce-recheck` (8:00): the fact-checker's one re-check of drafts the writer revised that
+  morning (news research leads; exits quietly otherwise).
 
 No browser, so both can run in the cloud. Install only what the user named: "the checking
-desk", "Bruce" or "Bruce & Mo" → both; "Mo" → the 6:00 check; "nightly fact-checks" → both.
-The monthly library check is separate (`reference-library`). Writing desk runs (Ki,
-Bucky) install with `news-prompt-run` (Ki & Bucky project, or the whole-team project). These
+desk", the fact-checker, or both checkers → both; the editor → the 6:00 check; "nightly fact-checks" → both.
+A named person is matched by the engine against each run's `personas:` line.
+The monthly library check is separate (`reference-library`). The writing desk's runs install with
+`news-prompt-run`, from the project that declares the writing desk (or both, or none). These
 two runs are what checks the 4:00 drafts: without them nothing is edited, fact-checked or
-revised overnight.
+revised overnight. Installing needs Claude's scheduler, so set them up **in Claude only**. In
+another client, make a scheduled task there that asks for the same work ("work the editorial and
+fact-check queues"), and run each queue from one client only.
 
 1. Resolve this plugin's templates directory: `references/templates/` at the plugin root
    (`../../references/templates` relative to this skill). Capture its absolute path as

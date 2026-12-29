@@ -13,7 +13,7 @@ the creator's brands or series, in that scope's voice, and save it as an editabl
 settings, and manage what the system has learned about the creator's writing.
 
 The system learns from what the creator **accepts**: drafts they edit and publish in
-`app.broadbanner.com/app/room`, articles they write by hand, and imported posts. This
+the member portal (`app.broadbanner.com/app/articles`), articles they write by hand, and imported posts. This
 skill's job is to produce a strong first draft and get it in front of the creator — the
 creator's edit-and-publish is the signal that improves the next draft.
 
@@ -46,10 +46,10 @@ Start every run with ONE call: `writing_session({ skill: "article-write" })` (ad
 `seriesId | brandId`). It returns `persona` (as `get_persona`), `scopes` (your series with
 titles and brands), `writing` (as Step 3's writing context), `checks` and `lessons`, each
 fail-soft. Without the tool, fall back to the separate calls. Read
-`../../references/personality.md` (§2) and honour one-run overrides ("without Ki", "with
-Mo"). Show the `statusLine` once; when no personality comes back, carry on. When one is returned (usually **Ki**), its
+`../../references/personality.md` (§2) and honour one-run overrides ("without <name>",
+"with <name>"). Show the `statusLine` once; when no personality comes back, carry on. When one is returned (usually the **writer**), its
 core → layers → lessons go first in the instruction stack and its memory goes in the
-personal slot. With Ki, drain the lesson inbox next (`personality.md` §5): one call to
+personal slot. With the writer loaded, drain the lesson inbox next (`personality.md` §5): one call to
 read it, one to learn. The hard rules above always win.
 
 ## Route the request first
@@ -59,10 +59,10 @@ Decide which mode the user wants before doing anything else:
 | The user wants…                                           | Go to |
 | --------------------------------------------------------- | ----- |
 | A review of a specific episode / live show                | Hand off to the `post-production` chain (or `episode-review` if a corrected transcript is ready). Not this skill. |
-| A sourced news story / roundup with citations             | If the `broad-news` plugin's `news-article` skill is available (and `whoami` shows `available.broadNews`), hand off to it. Otherwise write it here as `form: "other"` and flag every factual claim for verification. |
+| A sourced news story / roundup with citations             | If a `news-article` skill is installed and this connector has `news_search_stories`, hand off to it. Otherwise write it here as `form: "other"` and flag every factual claim for verification. |
 | A new opinion / essay / column / other piece              | Steps 1–8 below. |
 | Changes to a draft that already exists                    | **Revise mode**: `references/revise-mode.md`. |
-| Follow-up blurbs for a PUBLISHED article ("more blurbs", "sets 2–4", "keep it going this week") | **Follow-up sets**: `references/follow-up-sets.md`. Bucky writes them, not Ki. |
+| Follow-up blurbs for a PUBLISHED article ("more blurbs", "sets 2–4", "keep it going this week") | **Follow-up sets**: `references/follow-up-sets.md`. The researcher writes them, not the writer. |
 | "Make this series sound more X" / "our brand never says Y" | **Voice tuning**: `references/voice-and-rules.md`. |
 | "What have you learned about my writing?"                 | **Learned rules**: `references/voice-and-rules.md`. |
 
@@ -104,8 +104,8 @@ topic words from the request. It returns the effective `articleConfig`, the bran
 `exemplars`, `relatedArticles`, recent `transcripts`, and an ordered `instructions` list.
 
 - **Roles first (slot 1, every user).** Apply `roles` (brand → series, most specific
-  last) as described in `../../references/personality.md` §1, above the voice. If Ki was
-  loaded in Step 0.5, his layers already carry them; don't repeat them.
+  last) as described in `../../references/personality.md` §1, above the voice. If the writer was
+  loaded in Step 0.5, its layers already carry them; don't repeat them.
 - **Follow ALL `instructions`, in order.** They are already layered: series voice →
   brand voice → personal explicit style → learned rules → style profile. Where a brand or
   series voice setting conflicts with a learned personal rule, the voice setting wins.
@@ -144,7 +144,7 @@ After `create_article`, run `reference_verify_quote` with the `articleId` on eac
 
 Factual claims about **current events** (dates, figures, who did what this week):
 
-- Call `whoami`. If `available.broadNews` is true, ground those claims with the BroadNews
+- If this connector has `news_search_stories`, ground those claims with the news
   tools (`news_search_stories`, then `news_get_story` for full text) and keep the
   supporting links for the user.
 - Otherwise do **not** assert them from memory as settled fact. Write them carefully and
@@ -190,10 +190,10 @@ Check before saving:
 - [ ] `preferredTerms` used in place of the terms they replace
 - [ ] No fact, quote or number taken from an exemplar
 - [ ] Every quote traceable to a transcript or article you actually read
-- [ ] Current-events claims either BroadNews-grounded or on the "Claims to verify" list
+- [ ] Current-events claims either grounded in stored news stories or on the "Claims to verify" list
 - [ ] Length and structure match the format file
 - [ ] Every active lesson from Step 0.5 applied (they are this writer's past fixes)
-- [ ] None of Mo's usual cuts: stock or AI-pattern lines, a recap ending, bold run-in labels,
+- [ ] None of an editor's usual cuts: stock or AI-pattern lines, a recap ending, bold run-in labels,
       first person where the voice doesn't use it
 - [ ] No claim the `seriesLedger` corrected or found unsupported, in its old form
 - [ ] No corrections or update log in the draft; at most 30 distinct `[n]` citations
@@ -223,7 +223,7 @@ Draft saved — nothing is public until you publish it.
 
 Title:  ...
 Form:   opinion · Series: ...  (or Brand: ...)
-Draft:  https://app.broadbanner.com/app/room/articles/...
+Draft:  https://app.broadbanner.com/app/articles/...
 
 Claims to verify: (list, or "none")
 
@@ -231,21 +231,21 @@ Edit it in the portal and publish when it's right — your edits are how BroadBa
 learns your voice for the next draft. Or tell me what to change and I'll revise it.
 ```
 
-If a personality was loaded, add the line it calls for (e.g. "Written with Ki (v3,
-brand:babm)") and, with Ki, his after-draft report (source table, weakest claims, what
+If a personality was loaded, add the line it calls for (e.g. "Written with <name> (v3,
+brand:babm)") and, with the writer, its after-draft report (source table, weakest claims, what
 can and can't be defended).
 
 Then offer the two independent checks (`../../references/personality.md` §3), each in
 its own **new chat**:
 
-- **Mo (editorial check):** "Open a new chat and run `/editorial-check` with the draft
+- **Editorial check:** "Open a new chat and run `/editorial-check` with the draft
   link. It reads whether the piece works and files must/should/could notes in the portal."
-- **Bruce (fact-check):** "Then, on the final revision, open another new chat and run
+- **Fact-check:** "Then, on the final revision, open another new chat and run
   `/fact-check` with the draft link. It checks every claim, quote and figure against the
   sources."
 
 Say the order: **editorial check → revise here → fact-check on the final revision → fix →
-publish** (Mo and Bruce run them if you have the Writing team add-on). Do not run either check
+publish**. Do not run either check
 in this chat: a checker must not share the writer's context.
 
 ## Revise mode

@@ -1,12 +1,12 @@
 # Pause and resume a desk's runs
 
 Used when the member wants a desk's nightly runs to stop for a while without losing
-them, most often while **The Room** (the nightly newsroom project) runs the same work:
+them, most often while a **nightly project** runs the same work:
 its setup kit lists the desk tasks to pause, and the phrase to say.
 
 - **Pause** ("pause the nightly runs for the writing desk and the checking desk", "pause
-  Bruce's runs"): select the runs exactly as an install would (desk, personas or task ids;
-  see "Writing team runs" in SKILL.md). Call `list_scheduled_tasks`, keep only the selected
+  <name>'s runs"): select the runs exactly as an install would (a desk, a name in the "Runs it" column or task ids;
+  see "Desk runs" in SKILL.md). Call `list_scheduled_tasks`, keep only the selected
   ids that are registered, and show the list. One yes covers it. Then call
   `update_scheduled_task { taskId, enabled: false }` for each. Never delete, never change a
   prompt or a schedule.

@@ -14,7 +14,7 @@ the Claude plugins for now.
 2. **Import a plugin.** On the Plugins page in Perplexity Computer, choose to
    import from GitHub and paste the folder URL below.
 
-### `broadbanner-post-production` (v0.36.1)
+### `broadbanner-post-production` (v0.36.2)
 
 Writing and checks for BroadBanner creators (post_production_distribution add-on). Write or revise articles in a brand or series voice, run independent editorial and fact checks, build your private self-profile, and turn a stored transcript into a review draft, all through the BroadBanner connector. Never publishes.
 
@@ -32,8 +32,9 @@ import the folder again.
 
 The nightly tasks these skills mention (saved news prompts, the nightly fact
 and editorial checks) are installed through Claude's scheduler. On Perplexity,
-create a scheduled task in Computer with the same prompt instead. Run each
-nightly task on one client only, or both will work the same queue.
+create a scheduled task in Computer that asks for the same work instead (for
+example "work the editorial and fact-check queues"). Run each nightly task on
+one client only, or both will work the same queue.
 
 ---
 

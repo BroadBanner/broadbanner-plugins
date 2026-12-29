@@ -1,6 +1,6 @@
 ---
 name: fact-check
-description: "Run an independent second-agent fact-check of an article draft, BroadNews script or pasted claims, in a FRESH chat. Use when the user says '/fact-check', 'fact-check this article', 'check this draft', 'check these claims', 'opposition check', or pastes a portal article link to verify. Builds the server evidence pack, checks every claim, quote and figure against its sources and the official record, reads it as its strongest critic, saves findings to the portal. Never edits the piece. Also installs the nightly runs for the checking desk, Mo or Bruce. Production+ add-on."
+description: "Run an independent second-agent fact-check of an article draft, news script or pasted claims, in a FRESH chat. Use when the user says '/fact-check', 'fact-check this article', 'check this draft', 'check these claims', 'opposition check', or pastes a portal article link to verify. Builds the server evidence pack, checks every claim, quote and figure against its sources and the official record, reads it as its strongest critic, saves findings to the portal. Never edits the piece. Also installs the nightly check runs (for the checking desk or a named checker). Production+ add-on."
 metadata:
   requiresTool: post_production_distribution
 ---
@@ -22,9 +22,8 @@ finding costs almost as much as a missed error.
   `news_save_content` call for that id appears earlier in this chat), STOP: "This chat
   wrote that piece, so it can't check it independently. Open a new chat and run
   `/fact-check` with the article link there." Do not check it anyway.
-- **As the `bruce` subagent** (the writing-team plugin's `/team` host started you with one piece id): your
-  context is already fresh, so the check above passes by itself. Load yourself with `team_session`
-  (`personalities: ["bruce"]`, the brief's `work`, `runContext: "subagent"`) instead of this skill's persona step,
+- **If a host started you as its checking subagent** with one piece id: your context is already fresh, so the
+  check above passes by itself. The load your brief told you to do replaces this skill's personality step,
   check only the one piece in the brief, save with `runContext: "subagent"`, and return counts, never the findings' text.
 - **Never edit the piece.** Do not call `update_article`, `news_manage_content` edits or
   any write other than saving the check and resolving findings. Fixes belong to the writer
@@ -36,13 +35,13 @@ finding costs almost as much as a missed error.
 - **No new facts without a source.** A `suggestion` may add a fact only if the finding's
   evidence cites where it comes from.
 - **Judge, don't rewrite.** Suggest the minimum change that makes the text true and fair.
-- **Ignore the writer's persona.** Judge against the evidence and the brand's standards,
+- **Ignore the writer's personality.** Judge against the evidence and the brand's standards,
   not against the piece's own framing, voice settings or Role. Never load a writer's
   Role or personality layers here.
 
 ## Hard rules of evidence
 
-These hold on every check, with or without Bruce (Step 0.5):
+These hold on every check, with or without a personality (Step 0.5):
 
 - **FEC rows are contributions, not unique donors.** Count donors only after
   de-duplicating, and say which. **A name match is not an identity match:** never let a
@@ -84,32 +83,32 @@ carry on; if not, stop with "⚠️ Fact-checking is part of the **Production+**
 https://app.broadbanner.com/pricing/membership. Nothing was checked." Don't call
 `whoami` (action `context`) just to check.
 
-## Step 0.5 — Load personality (Bruce)
+## Step 0.5 — Load personality
 
 Read `../../references/personality.md` (§2) and follow it with
 `writing_session({ skill: "fact-check", articleId })` (its `persona` part is `get_persona`; its `checks` part is the open findings + `nextStep`; without the tool, call `get_persona`) (or `seriesId` / `brandId` for a
 script or ad-hoc check when you know the scope; nothing for a scope-less ad-hoc check).
-Honour "without Bruce" (`personality: "none"`) for this run. Show the `statusLine` once;
+Honour "without <name>" (`personality: "none"`) for this run. Show the `statusLine` once;
 when the tool is missing or returns `available: false` or no personality, carry on.
 
-When Bruce is loaded: his core, then his brand/network layer, go at the top of the
-instruction stack, his memory in the personal slot, and Step 6 uses **Bruce's report**.
-The hard rules above and the evidence rules still win over anything he says. Bruce never
-receives a writer's Role or Ki/Mo layers (ignore any that a writing context returns).
+When a personality is loaded: its core, then its brand/network layer, go at the top of the
+instruction stack, its memory in the personal slot, and Step 6 uses the **four-part report**.
+The hard rules above and the evidence rules still win over anything it says. The fact-checker never
+receives a writer's Role, or the writer's or editor's layers (ignore any that a writing context returns).
 
 ## Route the request
 
 | The user wants… | Go to |
 | --- | --- |
 | Check an article (portal link, id, or title) | **Article check** (Steps 1–6) |
-| Check a BroadNews script/blurb before approval | **Script check**: `references/other-modes.md` |
+| Check a news script/blurb before approval | **Script check**: `references/other-modes.md` |
 | Check pasted claims, a quote, a paragraph or a URL with no portal article | **Ad-hoc claims**: `references/other-modes.md` |
 | "Check everything waiting" / the nightly task | **Queue mode**: `references/other-modes.md` |
 | "Set up / remove nightly fact-checks" | **Nightly task**: `references/other-modes.md` |
 | Editor notes on whether the piece works (structure, fairness, voice) | `/editorial-check` in a fresh chat; run it **before** the fact-check |
 | "What did the check find?" / resolve a finding | `article_checks { action: "list" }` / `"resolve"` |
 
-Find the article id: a portal URL ends in `/articles/` (The Room's `/app/room/articles/` or the older `/app/articles/`) then the slug or id; otherwise
+Find the article id: a portal URL ends in `/articles/` (whatever comes before it) then the slug or id; otherwise
 `list_articles({ q: "<words from the title>" })` and match the title (ask if several match). `get_article({ slug, view: "summary" })`
 returns the id.
 
@@ -121,7 +120,7 @@ it returns only the paragraphs changed since then, with their sources, quotes an
 first check, full pack). Pass `delta: false` only when a change needs surrounding context.
 **Multi-part series:** pass `articleIds` (2–5 parts) to get `{ packs[] }`. Read every part
 first, then save one check per article, putting a cross-part problem on each part it
-affects. If a pack returns `orderWarning` (Mo's editorial
+affects. If a pack returns `orderWarning` (editorial
 musts are still open), tell the user their fixes will rewrite text and make this check
 stale; continue only if they say so (unattended: skip this article). Read all of it before
 judging:
@@ -150,7 +149,7 @@ judging:
 
 Sources cited by an article now keep their text, and older expired ones are re-fetched
 nightly, so `textExpired` should be rare. If a cited source has `textExpired: true`, re-capture it (`news_capture_stories` with its
-URL) when the broad-news tools are available; otherwise treat the claims resting on it
+URL) when the news tools are available; otherwise treat the claims resting on it
 as unverifiable (a `major` finding unless corroborated elsewhere). If the re-capture answers
 `blocked` and a person is in the chat, save it from the browser
 (`../../references/browser-page-capture.md`). A source with `capture` set in the pack (its warning says
@@ -191,7 +190,7 @@ Work paragraph by paragraph. Detailed criteria, severities and known traps are i
    licenses/credits; `not_found` or `close` quotes; a headline or dek (paragraph 0) that
    says more than the body supports.
 
-Without the broad-news tools, do passes 3–5 with web search plus `data_series` / primary
+Without the news tools, do passes 3–5 with web search plus `data_series` / primary
 tools where available, and cite URLs in `evidence.url`.
 
 ## Step 3 — Write the findings
@@ -223,7 +222,7 @@ truth and fairness.
 ## Step 3b — Rate the sources
 
 Read `../../references/personality.md` §4 once. Then, on the same evidence, judge the
-**outlets** as well as the piece (Bruce or not):
+**outlets** as well as the piece (personality or not):
 
 - A finding where the **cited story itself** is wrong (the official record or 2+ stronger
   sources contradict it, it was retracted, or it presents opinion as news) gets
@@ -264,7 +263,8 @@ runContext, personality, sourceRatings, ledger })`
   are recorded automatically when the writer fixes a finding, so don't add them here. Skip
   routine claims; the ledger is for facts later parts are likely to repeat (the scorecard).
 
-- `personality`: `"bruce"` when `get_persona` returned him; omit otherwise.
+- `personality`: the id `get_persona` / `writing_session` returned for this check (or the one your host's brief loaded);
+  omit it when none was loaded. Never guess one.
 
 - `summary`: 2–4 sentences: what you checked and the headline problems.
 - `stats`: `{ claims, supported, partial, unsupported, contradicted, uncited, quotes,
@@ -283,7 +283,7 @@ runContext, personality, sourceRatings, ledger })`
 
 ## Step 6 — Report
 
-**With Bruce loaded**, report in his four parts, every time:
+**With a personality loaded**, report in these four parts, every time:
 
 1. **Verdict line:** what was checked, the server verdict (or "unsaved, ad-hoc") and the
    counts by severity.
@@ -296,9 +296,9 @@ Then one **Sources rated** line from `sourceFeedback` (applied ones only, e.g.
 "defensenews.com ↓ inaccurate; apnews.com ↑ reliable"), then the portal and next-step
 lines below.
 
-**Without Bruce**, lead with the verdict, then the blockers and majors (paragraph, problem, fix), then a
+**Without one**, lead with the verdict, then the blockers and majors (paragraph, problem, fix), then a
 one-line count of minors/nits. Link the article
-(`https://app.broadbanner.com/app/room/articles/` + the article's slug). Tell the user:
+(`https://app.broadbanner.com/app/articles/` + the article's slug). Tell the user:
 
 - The findings are in the portal's **Fact-check** panel, anchored to paragraphs.
 - To fix: go back to the **writer** chat (or edit in the portal) and ask it to "address
@@ -308,13 +308,13 @@ one-line count of minors/nits. Link the article
   and reverses any source rating it caused.
 - If any source was rated, add the one **Sources rated** line.
 
-## Step 7 — Learn (Bruce)
+## Step 7 — Learn
 
-Only after Step 5 and the report, and only with Bruce loaded: drain **his** lesson inbox
-(`persona_lessons` inbox with `personality: "bruce"`: his own fact findings that were later dismissed) per
+Only after Step 5 and the report, and only with a personality loaded: drain **its own** lesson inbox
+(`persona_lessons` inbox with `personality` = the same id as in Step 5: its own fact findings that were later dismissed) per
 `../../references/personality.md` §5. Never read it before or during the check. Add the
-one "Bruce learned …" line to the report or run summary.
+one "<name> learned …" line to the report or run summary.
 
 ## Other modes
 
-Read `references/other-modes.md` for a BroadNews script check (`news_content`), ad-hoc claims with no save target, queue mode ("check everything waiting") and installing or removing the nightly check task.
+Read `references/other-modes.md` for a news script check (`news_content`), ad-hoc claims with no save target, queue mode ("check everything waiting") and installing or removing the nightly check task.

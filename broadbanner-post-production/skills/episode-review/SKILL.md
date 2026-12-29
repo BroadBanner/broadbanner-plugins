@@ -31,8 +31,8 @@ https://app.broadbanner.com/pricing/membership. Nothing was written." Don't call
 Once the series is resolved (the orchestrator's Step 0, or Step 1 below), read
 `../../references/personality.md` (§2) and call
 `get_persona({ skill: "episode-review", seriesId })`. Honour one-run overrides ("without
-Ki"). Show the `statusLine` once; when the tool is missing or returns no personality, carry on. A returned
-personality (usually **Ki**) goes in the precedence list in Step 3b; its memory goes with
+<name>"). Show the `statusLine` once; when the tool is missing or returns no personality, carry on. A returned
+personality (usually the **writer**) goes in the precedence list in Step 3b; its memory goes with
 the creator's personal settings. When invoked by `post-production`, the orchestrator
 passes any override through; run this step once.
 
@@ -140,7 +140,7 @@ It returns:
 **Precedence when they conflict:**
 1. The transcript (facts, quotes).
 2. The server config and the **format** reference: structure, length and labels always win.
-3. The **personality** from Step 0.5 (core → layers → lessons), then the **Roles** (skip the Roles when Ki is loaded: his layers are the roles). Without a personality, the Roles alone. They set vantage and standards, never facts or structure.
+3. The **personality** from Step 0.5 (core → layers → lessons), then the **Roles** (skip the Roles when the writer is loaded: its layers are the roles). Without a personality, the Roles alone. They set vantage and standards, never facts or structure.
 4. The **explicit brand/series voice** lines in `instructions[]` (series over brand). They refine the tone and override the `voice-*.md` preset where they disagree.
 5. The `voice-<editorialVoice>.md` preset from Step 2: the base tone.
 6. The creator's learned habits in `instructions[]`, then the personality's `memory`: apply word choices, cuts and sign-offs wherever they don't contradict 1–5.
@@ -211,7 +211,7 @@ Present:
   check
 - Config used: `articleFormat: <value>`, `editorialVoice: <value>`, `articleLabel: <value>`
 - Writing context: loaded (N instructions, M exemplars, R roles) — or "not available, preset only"
-- Personality: "Written with Ki (vN, scope)" — omit the line when none was loaded
+- Personality: "Written with <name> (vN, scope)" — omit the line when none was loaded
 - `authorNames` derived from the roster (primary host + hosts)
 - Next: "Review ready. Next: article-publish (push as a portal DRAFT)."
 

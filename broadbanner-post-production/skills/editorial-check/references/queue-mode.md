@@ -10,7 +10,7 @@ Loaded on demand from `SKILL.md`. Moved verbatim from the skill body (efficiency
    then Steps 1–5 with `mode: "requested"` if it has a request time, else `"scheduled"`.
 3. Unattended (scheduled task): **ask no questions**. If an article can't be reviewed
    (missing, forbidden, repeated `bad_evidence`), note it and continue.
-4. **Scripts** (when the connector has `news_content_check_pack` with `kind` and BroadNews is on):
+4. **Scripts** (when the connector has `news_content_check_pack` with `kind` and the news tools are on):
    `news_list_content({ status: "pending", checks: true, limit: 25 })` and take the items whose
    `checkSummary.editorial.state` is `none`, oldest first, **at most 10 per run**. For each, follow
    `references/script-mode.md` with `mode: "scheduled"`. Skip quietly when the tool or the summary is missing.

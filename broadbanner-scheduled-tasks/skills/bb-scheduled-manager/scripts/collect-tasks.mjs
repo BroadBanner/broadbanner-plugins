@@ -34,8 +34,8 @@
  *                     `refreshed`.
  *   --list            Human-readable table instead of JSON.
  *   --only <list>     Install only the runs the user named: a comma list of desks
- *                     (writing | checking | library), personas (ki | bucky | mo |
- *                     bruce) or task ids/file names. "writing desk", "Ki & Bucky",
+ *                     (writing | checking | library), names from a spec's
+ *                     `personas` or task ids/file names. "writing desk", two names,
  *                     "the checking desk" all work. A spec matches when any name in
  *                     the list is its `desk`, one of its `personas`, its id, its file
  *                     name or the old name it `replaces`. Applies to scaffolding AND
@@ -393,8 +393,7 @@ function coerceBool(v, dflt) {
 }
 
 // ── selection (--only) ───────────────────────────────────────────────────────
-// Persona and desk names as people say them. Kilo and Mochi are Ki's and Mo's
-// full names.
+// Names and desks as people say them: a long form means the same as the short one.
 const NAME_ALIASES = { kilo: "ki", mochi: "mo", reference: "library", references: "library" };
 const FILLER = new Set(["the", "desk", "desks", "runs", "run", "nightly", "tasks", "task", "and", "for", "scheduled"]);
 
@@ -406,7 +405,7 @@ function listOf(v) {
     .filter(Boolean);
 }
 
-// "the writing desk, Ki & Bucky" → [{ raw: "the writing desk", words: ["writing"] }, …]
+// "the writing desk, <name> & <name>" → [{ raw: "the writing desk", words: ["writing"] }, …]
 function parseSelection(only) {
   if (!only) return null;
   return listOf(only).map((raw) => {
@@ -547,7 +546,7 @@ function main() {
   if (opts.help) {
     process.stdout.write(
       "Usage: node collect-tasks.mjs [--project <path>] [--templates-dir <path>] [--scaffold] [--refresh] [--list]\n" +
-        "                              [--only writing|checking|library|ki|bucky|mo|bruce|<task id>,...]\n" +
+        "                              [--only writing|checking|library|<name>|<task id>,...]\n" +
         "                              [--cadence high|medium|low] [--text-cron <expr>] [--clip-cron <expr>]\n",
     );
     return;
@@ -798,7 +797,7 @@ function main() {
       for (const s of sel) {
         if (!matchedSel.has(s.raw)) {
           warnings.push(
-            `--only: "${s.raw}" matched no spec here (desks: writing, checking, library, restream; personas: ki, bucky, mo, bruce). Is it shipped by another plugin's templates?`,
+            `--only: "${s.raw}" matched no spec here (desks: writing, checking, library, restream; or a name from a spec's personas line). Is it shipped by another plugin's templates?`,
           );
         }
       }

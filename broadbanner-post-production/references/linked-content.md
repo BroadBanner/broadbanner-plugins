@@ -1,6 +1,6 @@
 # Linked content: the refresh pass after every article save
 
-An article can have **linked content**: the BroadNews scripts made for it, each with its own blurbs and
+An article can have **linked content**: the news scripts made for it, each with its own blurbs and
 teleprompter text, and the article's **own blurbs** (`socialCopy`). Since 2026-11-22 the server flags
 that content whenever the article gets a new revision. The flag is set whether the change came from you,
 another skill, a check fix or the member's own edit in the WebApp. A flagged script can't be approved
@@ -36,10 +36,10 @@ the WebApp.
    your report ("went out before revision 4") and offer a correction post. Draft one only if the
    member asks, and never post it yourself.
 
-Who writes: Bucky writes the blurbs and the scripts (Nick, 2026-12-04), including the article's own
-blurbs. In a chat where only Ki is loaded and the add-on is on, load Bucky for the whole refresh pass
+Who writes: when personalities are on, the researcher writes the blurbs and the scripts, including the
+article's own blurbs. In a chat where only the writer is loaded, load the researcher for the whole refresh pass
 with `team_session { personalities: ["bucky"] }` and pass `actingPersona: "bucky"` on the blurb and
-script writes. Ki rewrites blurbs only when the member asks for Ki. Without the add-on, do the pass in
+script writes. The writer rewrites blurbs only when the member asks for that. Without personalities, do the pass in
 the skill's own voice.
 
 ## Report
@@ -50,8 +50,10 @@ open, if any.
 
 ## Never
 
-- Approve, post, publish or change a status. The member approves the refreshed drafts in The Room →
-  News (scripts) or the article page (blurbs).
+- Approve, post, publish or change a status. The member approves the refreshed drafts in the WebApp:
+  on the Scripts page (scripts) or the article page (blurbs).
 - Leave a script you know is wrong and tell the member to fix it in the editor.
 - Rewrite a script that isn't flagged because you happen to be there. Only flagged items, only what
   changed.
+
+_The news skills carry their own copy of this file: change both together._

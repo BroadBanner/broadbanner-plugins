@@ -1,6 +1,6 @@
 # Short-form criteria (scripts and blurbs)
 
-Loaded from `script-mode.md`. These sit on top of Mo's seven lenses (`lenses.md`); they are what changes
+Loaded from `script-mode.md`. These sit on top of the seven lenses (`lenses.md`); they are what changes
 when the piece is read aloud in under 90 seconds or seen in a feed for two.
 
 ## The script (teleprompter)

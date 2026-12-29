@@ -1,6 +1,6 @@
 ---
 name: bb-scheduled-manager
-description: "Install, update, pause/resume or uninstall Cowork scheduled tasks for a BroadBanner project: install (register/sync specs), update (re-sync or --refresh), pause/resume (on/off only), or uninstall. Use for 'install/update/remove the scheduled tasks', 'set up scheduling', or 'install the nightly runs for the writing desk / checking desk / Ki / Bucky / Mo / Bruce', which installs only that desk's or persona's runs and replaces their old-named tasks. Registers each via the Cowork scheduler, filed under the project it's run from."
+description: "Install, update, pause/resume or uninstall Cowork scheduled tasks for a BroadBanner project: install (register/sync specs), update (re-sync or --refresh), pause/resume (on/off only), or uninstall. Use for 'install/update/remove the scheduled tasks', 'set up scheduling', or 'install the nightly runs for the writing desk / checking desk', or for a named person, which installs only that desk's or person's runs and replaces their old-named tasks. Registers each via the Cowork scheduler, filed under the project it's run from."
 ---
 
 # Manage Scheduled Tasks
@@ -27,7 +27,7 @@ computer"**, driving your Chrome through Claude in Chrome.
 | `runLocation` | Meaning | Shipped templates |
 | --- | --- | --- |
 | `local` | Must run **on this computer** (Claude in Chrome). | `release-substack-text`, `release-substack-clips`, `schedule-substack-live`, `schedule-restream-live` (all of them) |
-| `any` (default) | May run on this computer **or** in the cloud. Only for a spec with **no** browser step. | the Writing team's nightly runs (`writing-desk-*`, `checking-desk-*`) |
+| `any` (default) | May run on this computer **or** in the cloud. Only for a spec with **no** browser step. | the desks' nightly runs (`writing-desk-*`, `checking-desk-*`) |
 
 At fire time, an open browser must be signed in to the creator's Substack (any Chrome
 profile with the Claude extension, or the Claude app's browser: the Substack skills find
@@ -93,45 +93,47 @@ not the one whose tasks you are installing, stop and tell the user to switch to
 that project's Cowork chat first. Confirm the match in Step 2 before creating
 anything — installing into the wrong project is the exact bug this plugin fixes.
 
-## Writing team runs — install only what the user named
+## Desk runs — install only what the user named
 
-The Writing team's nightly runs are named by the desk and persona that own them, and each
+The desks' nightly runs are named by the desk that owns them, and each
 spec carries `desk:` and `personas:` so a scoped request installs only those runs:
 
-| Task id | Desk · who | When | Ships in (templates dir) | Replaces |
-| --- | --- | --- | --- | --- |
-| `writing-desk-news-run` | writing · Ki + Bucky | 4:00 daily | `broad-news` | `news-prompts-nightly-*` |
-| `checking-desk-mo-bruce-check` | checking · Mo, then Bruce | 6:00 daily | `broadbanner-post-production` | `article-check-nightly-*` |
-| `writing-desk-ki-revise` | writing · Ki | 7:00 daily | `broad-news` | `ki-revise-nightly-*` |
-| `checking-desk-bruce-recheck` | checking · Bruce | 8:00 daily | `broadbanner-post-production` | `fact-check-followup-*` |
-| `library-monthly-recheck` | library | 1st, 7:30 (local, browser) | `broadbanner-post-production` | `reference-recheck-monthly-*` |
+| Task id | Desk | Runs it | When | Ships in (templates dir) | Replaces |
+| --- | --- | --- | --- | --- | --- |
+| `writing-desk-news-run` | writing | `ki, bucky` | 4:00 daily | `broad-news` | `news-prompts-nightly-*` |
+| `checking-desk-mo-bruce-check` | checking | `mo, bruce` | 6:00 daily | `broadbanner-post-production` | `article-check-nightly-*` |
+| `writing-desk-ki-revise` | writing | `ki` | 7:00 daily | `broad-news` | `ki-revise-nightly-*` |
+| `checking-desk-bruce-recheck` | checking | `bruce` | 8:00 daily | `broadbanner-post-production` | `fact-check-followup-*` |
+| `library-monthly-recheck` | library | | 1st, 7:30 (local, browser) | `broadbanner-post-production` | `reference-recheck-monthly-*` |
+
+**"Runs it" is each spec's `personas:` line, and it decides whose run is whose.** Install, pause,
+resume and uninstall all select by it: a name takes every row that lists it, a desk takes all of that
+desk's rows, a task id takes that row.
 
 When the user scopes the request ("install the nightly runs for the writing desk", "…for
-Ki", "…for Mo", "the checking desk", "Bruce & Mo"):
+<a name>", "the checking desk", "…for <two names>"):
 
-1. **Selection** = what they named: a desk (`writing`, `checking`, `library`), personas
-   (`ki`, `bucky`, `mo`, `bruce`; Kilo and Mochi work too) or task ids. Ki → both writing
-   runs; Bucky → the news run; Mo → the 6:00 check; Bruce → both checking runs; a desk →
-   all of its runs. The library check is never part of a desk or persona request: install
+1. **Selection** = what they named: a desk (`writing`, `checking`, `library`), one or more names from
+   the "Runs it" column (the collector knows the long forms too) or task ids. Never drop a row that
+   lists the name. The library check is never part of a desk or name request: install
    it only when they name it.
 2. **Templates dir** = the plugin the table names: `references/templates/` at that plugin's
    root (find the installed plugin folder; or hand off to its own setup: `news-prompt-run`
    Mode C for the writing desk, `/fact-check`'s Nightly task for the checking desk). If the
    plugin isn't installed, say which one to add and stop.
-3. **Project.** Writing desk runs file in the **Ki & Bucky** project, checking desk runs in
-   the **Bruce & Mo** project (the roster in the project instructions says which one this
+3. **Project.** Each desk's runs file in the project whose instructions declare that desk
+   (the roster in the project instructions says which one this
    is). If they ask for the other desk's runs here, tell them to run the install from that
-   project's chat instead and stop. A **whole-team** project (the Writing team project:
-   all four on its roster, or no desk roster at all, i.e. one project for everything) holds
-   **both** desks: install either desk's runs here, and "the nightly runs", "the Writing
-   team" or "the team" there means all four runs.
+   project's chat instead and stop. A project that declares **both desks, or none** (one project
+   for everything) holds **both**: install either desk's runs here, and "the nightly runs" or
+   "the team" there means all four runs.
 4. Run the collector with `--only` and `--templates-dir` (Step 2), e.g.
    `--templates-dir "$BN_TEMPLATES" --scaffold --only "writing"`. `tasks[]` then holds only
    the selected runs, `skipped[]` lists the specs left out, and `migrations[]` the renamed
    ones (Step 3). Never install a run the user didn't ask for (step 5 only reports what's
    missing; it never installs it).
-5. **The chain needs both desks.** The 4:00 run only drafts; Mo, Bruce and Ki's revise come
-   from the other three runs. After any Writing team install, call `list_scheduled_tasks`
+5. **The chain needs both desks.** The 4:00 run only drafts; the edit, the fact-check and the revise come
+   from the other three runs. After any desk install, call `list_scheduled_tasks`
    and check all four ids (`writing-desk-news-run`, `checking-desk-mo-bruce-check`,
    `writing-desk-ki-revise`, `checking-desk-bruce-recheck`) are registered and enabled in
    **some** project. If any is missing or paused, end the report with a line the user can't
@@ -140,7 +142,7 @@ Ki", "…for Mo", "the checking desk", "Bruce & Mo"):
 
 Setting up the desk **project** itself (name, instructions, first chat) isn't this skill:
 the connector's `desk_setup` gives the member a printable setup kit, and the WebApp has the
-same kit at The Room → Set up. This skill only installs the runs once the project exists.
+same kit. This skill only installs the runs once the project exists.
 
 These task ids carry **no project name**: each run works on the member's whole account, so
 one copy per member is right. If `list_scheduled_tasks` shows the id already registered
@@ -169,7 +171,7 @@ Then route:
   (Step 2) to overwrite stale specs, then apply. The prompt-regression guard (Step 3)
   still holds: never replace a live task's prompt without explicit confirmation.
 - **pause / resume** → `references/pause-resume.md` (only `enabled` changes; nothing is
-  deleted). The Room's setup kit sends members here to pause the desk runs it replaces.
+  deleted). The setup kit of a nightly project sends members here to pause the desk runs it replaces.
 - **uninstall** → the **Uninstall / remove tasks** section below (skip Steps 2–5).
 
 All three obey the **Project filing** rule — they act only on the active project's tasks.
@@ -272,7 +274,7 @@ full table.
   the correct behavior for a multi-brand / personal-hub creator. Pass
   `--brand-slug` only to intentionally restrict a single-brand workspace.
 
-With a scoped request, add `--only "<what they named>"` (see **Writing team runs**). The
+With a scoped request, add `--only "<what they named>"` (see **Desk runs**). The
 collector then scaffolds and emits only matching specs; anything else in the spec folder is
 listed in `skipped[]` and left alone.
 Templates marked `optIn: true` (the Restream lane tasks, `--only "restream lanes"`) install
@@ -478,9 +480,9 @@ project's** session, so run this from that project's Cowork chat.
 
 ### U1 — Determine which tasks to remove
 
-Call `list_scheduled_tasks`. Writing team runs are matched by id or by desk/persona the
+Call `list_scheduled_tasks`. Desk runs are matched by id, desk or the "Runs it" column the
 same way as install (`writing-desk-*`, `checking-desk-*`, `library-monthly-recheck`, and
-their old names in the **Writing team runs** table). Select the other tasks of this project
+their old names in the **Desk runs** table). Select the other tasks of this project
 — they're the ones whose `taskId` ends with the project's basename suffix (the templates mint ids like
 `release-substack-clips-<PROJECT_BASENAME>`, `schedule-substack-live-<PROJECT_BASENAME>`,
 `brand-account-substack-release-<brand>-<PROJECT_BASENAME>`, etc.), **and their hourly

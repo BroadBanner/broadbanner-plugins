@@ -6,8 +6,8 @@ metadata:
 ---
 # Self-profile
 
-A private profile of the member the writing team uses to keep their work on its
-through-line. It lives in The Room → **You** (`app.broadbanner.com/app/room/you`), where the
+A private profile of the member that the writing skills use to keep their work on its
+through-line. It lives on the member's **You** page (`app.broadbanner.com/app/room/you`), where the
 member can approve, edit, lock or restore any section. Agents load only approved sections.
 
 ## Hard rules
@@ -34,9 +34,9 @@ member can approve, edit, lock or restore any section. Agents load only approved
 ## Step 0 — Entitlement (no call)
 
 If this connector has `self_profile`, carry on. If not, stop: "⚠️ The self-profile comes
-with the **Production+** add-on and the Writing team. Nothing was changed."
-(`../../references/preflight.md`.) A 403 `addon_required` on `propose` means the Writing
-team add-on is off: say so and stop.
+with the **Production+** add-on and the personalities add-on. Nothing was changed."
+(`../../references/preflight.md`.) A 403 `addon_required` on `propose` means the
+personalities add-on is off: say so and stop.
 
 ## Step 1 — Where it stands
 
@@ -58,7 +58,7 @@ team add-on is off: say so and stop.
    (`total: 0`) can't be used: skip it. If it's one they saved themself, `note` says to read it
    with `transcript` (action `get`) and use only what they said.
 3. Fewer than 3 pieces in all → stop and tell the member there isn't enough of their own
-   work yet. Offer to let them write sections themselves in The Room → You.
+   work yet. Offer to let them write sections themselves on their You page.
 
 ## Step 3 — Draft
 
@@ -87,7 +87,7 @@ For each drafted section:
    or skip?
 3. Approve → `self_profile({ action: "decide", key, decision: "approve" })`; with their edits
    → add `md` with their wording. Skip → `decision: "reject"`. No answer → leave it pending;
-   they can decide in The Room → You.
+   they can decide on their You page.
 
 409 `locked` → skip that section. 422 `not_own_material` → drop each item it lists (reason
 `not_own_material`, `excluded`, or `not_own_words` for a quote that isn't theirs), and
@@ -95,7 +95,7 @@ re-propose only if the section still stands on their own work.
 
 If the member asks to leave a piece out of their profile (for example a co-hosted episode),
 call `self_profile({ action: "exclude", sourceKind, sourceId, excluded: true })`; `false` puts
-it back. They can do the same in The Room → You → Shows you co-host.
+it back. They can do the same on their You page, under Shows you co-host.
 
 ## Step 5 — Report
 

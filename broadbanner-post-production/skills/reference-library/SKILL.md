@@ -1,13 +1,13 @@
 ---
 name: reference-library
-description: "Add official long-form documents (field manuals, DoD directives, agency handbooks from .mil or .gov) to your reference library so the writing team can cite and verify them by section. Use when the user says 'add the Law of War Manual to my library', 'capture FM 2-22.3', 'what's in my reference library', 'remove that document', 'check my documents for changes', 'pin this for Bruce', or 'set up the monthly document check'. Captures through the server or the browser (most .mil sites block servers). Never edits the shared text."
+description: "Add official long-form documents (field manuals, DoD directives, agency handbooks from .mil or .gov) to your reference library so your drafts and checks can cite and verify them by section. Use when the user says 'add the Law of War Manual to my library', 'capture FM 2-22.3', 'what's in my reference library', 'remove that document', 'check my documents for changes', 'pin this document for my fact-checker' (or for a named checker or writer), or 'set up the monthly document check'. Captures through the server or the browser (most .mil sites block servers). Never edits the shared text."
 metadata:
   requiresTool: post_production_distribution
 ---
 # Reference library
 
-Official documents stored once as numbered sections (`5.4.3.2`, `5-75`, `1.2.a`) that Ki
-cites and Bruce verifies word for word. The text is shared; **your library** is yours:
+Official documents stored once as numbered sections (`5.4.3.2`, `5-75`, `1.2.a`) that drafts
+cite and the fact-check verifies word for word. The text is shared; **your library** is yours:
 search, get and verify only see documents you've added.
 
 ## Hard rules
@@ -85,9 +85,10 @@ and `--only library` (it scaffolds only `library-monthly-recheck`, replacing an 
 ## Pins
 
 `reference_pins({ action: "get" })`; `reference_pins({ action: "set", personality, documentIds })`
-replaces that persona's whole list (≤10, documents already in the library). `get_persona`
-returns them as `referencePins`, so Ki and Bruce look there first. Pin only when the member
-asks ("Bruce should always check the Law of War Manual").
+replaces that personality's whole list (≤10, documents already in the library). `personality` is the
+key in the `get` reply's `pins` that matches the name or job the member used; if none matches, ask, never
+guess. `get_persona` returns the pins as `referencePins`, so the writer and the fact-checker look there first.
+Pin only when the member asks ("my fact-checker should always check the Law of War Manual").
 
 ## List or remove
 

@@ -8,7 +8,7 @@ metadata:
 # Post-Production (orchestrator)
 
 Run the complete post-production chain from a finished Substack **live draft** to an
-**editable article DRAFT** in the member portal (`app.broadbanner.com/app/room/articles/<slug>`).
+**editable article DRAFT** in the member portal (`app.broadbanner.com/app/articles/<slug>`).
 This skill orchestrates five standalone skills in sequence, carrying context forward.
 
 This is the successor to the retired `episode-pipeline` orchestrator. The critical
@@ -162,7 +162,7 @@ hosts, guests, effectiveArticleConfig }`, `episodeSlug`, `episodeTitle`, `episod
 **Carries forward:** the review markdown, `transcriptId`, `seoTitle`, `subtitle`, `bodyMd`,
 `socialCopy`, `articleLabel`, `authorNames` (from `primaryHost` / `hosts`).
 
-**Personality + Roles.** episode-review runs its Step 0.5 (`get_persona({ skill: "episode-review", seriesId })`; skipped silently without the add-on) and applies the series/brand **Roles** from the writing context at slot 1. Pass through any one-run override from the user's request ("without Ki", "with Mo").
+**Personality + Roles.** episode-review runs its Step 0.5 (`get_persona({ skill: "episode-review", seriesId })`; skipped silently without the add-on) and applies the series/brand **Roles** from the writing context at slot 1. Pass through any one-run override from the user's request ("without <name>", "with <name>").
 
 **Writing memory + voice.** episode-review loads `get_writing_context({ showId, form: "episode-review", keywords })` before writing (its Step 3b). That carries the brand/series voice settings, the creator's learned word choices, cuts, length and sign-off, and examples of their published reviews and social copy (same series first). Every review the creator edits and publishes improves the next one.
 
@@ -178,7 +178,7 @@ chain), and return the portal URL. **No git, no Pages.**
 `episodeSlug`, `transcriptId` (linked to the new article so it's downloadable there).
 
 **Carries forward:** `{ ok, id, slug, url }` from `create_article` — the
-`https://app.broadbanner.com/app/room/articles/<slug>` URL for the member to review/edit/publish.
+`https://app.broadbanner.com/app/articles/<slug>` URL for the member to review/edit/publish.
 
 ## After the chain completes
 
@@ -198,8 +198,8 @@ Cover:       <article-publish's cover line; leave out if none>
 
 Next: open the review in the portal to edit and publish. It is a DRAFT — nothing is
 public until you publish it there. Before publishing: in a new chat run
-/editorial-check with the draft link (Mo), revise, then in another new chat run
-/fact-check on the final revision (Bruce). Order: editorial → revise → fact-check →
+/editorial-check with the draft link, revise, then in another new chat run
+/fact-check on the final revision. Order: editorial → revise → fact-check →
 fix → publish.
 ```
 

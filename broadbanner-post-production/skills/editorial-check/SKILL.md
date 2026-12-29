@@ -1,6 +1,6 @@
 ---
 name: editorial-check
-description: "Run an independent editorial review of an article draft or a BroadNews script and its blurbs, in a FRESH chat: does the piece work? Use when the user says '/editorial-check', 'edit this draft', 'edit this script', 'give me editor notes', 'editorial review', or pastes a portal article or News link for notes. Reads for the point, structure, fairness, proportion, clarity, voice and the reader (plus platform fit for blurbs); saves must/should/could notes anchored to verbatim text, each with a fix. Never edits the piece or rules on facts. Run before /fact-check. Production+ add-on."
+description: "Run an independent editorial review of an article draft or a news script and its blurbs, in a FRESH chat: does the piece work? Use when the user says '/editorial-check', 'edit this draft', 'edit this script', 'give me editor notes', 'editorial review', or pastes a portal article or News link for notes. Reads for the point, structure, fairness, proportion, clarity, voice and the reader (plus platform fit for blurbs); saves must/should/could notes anchored to verbatim text, each with a fix. Never edits the piece or rules on facts. Run before /fact-check. Production+ add-on."
 metadata:
   requiresTool: post_production_distribution
 ---
@@ -22,9 +22,8 @@ without asking what you meant.
   id appears earlier in this chat), STOP: "This chat wrote that piece, so it can't review
   it independently. Open a new chat and run `/editorial-check` with the article link
   there." Do not review it anyway.
-- **As the `mochi` subagent** (the writing-team plugin's `/team` host started you with one piece id): your
-  context is already fresh, so the check above passes by itself. Load yourself with `team_session`
-  (`personalities: ["mo"]`, the brief's `work`, `runContext: "subagent"`) instead of this skill's persona step,
+- **If a host started you as its editing subagent** with one piece id: your context is already fresh, so the
+  check above passes by itself. The load your brief told you to do replaces this skill's personality step,
   check only the one piece in the brief, save with `runContext: "subagent"`, and return counts, never the findings' text.
 - **Never edit the piece.** Do not call `update_article`, `news_create_article` or any
   write other than saving the check and resolving notes. Fixes belong to the writer or the
@@ -35,7 +34,7 @@ without asking what you meant.
   made you doubt it. Never call it wrong, and never "fix" it with a different fact.
 - **Never rate sources.** No `news_source_feedback`, `sourceFault` or `sourceRatings`
   (the server refuses them on editorial checks). Doubts about an outlet go in a "Flag for
-  fact-check" note; Bruce rates sources on evidence.
+  fact-check" note; the fact-check rates sources on evidence.
 - **Every note is anchored.** Each note carries `evidence.articleQuote`: text copied
   **verbatim** from the pack's paragraph (no paraphrase, no ellipsis joining two passages).
   The server verifies it against the revision and rejects the save if it isn't there.
@@ -53,20 +52,20 @@ carry on; if not, stop with "⚠️ Editorial checks is part of the **Production
 https://app.broadbanner.com/pricing/membership. Nothing was reviewed." Don't call
 `whoami` (action `context`) just to check.
 
-## Step 0.5 — Load personality (Mo)
+## Step 0.5 — Load personality
 
 Read `../../references/personality.md` (§2) and follow it with
-`writing_session({ skill: "editorial-check", articleId })` (its `persona` part is `get_persona`; its `checks` part is the open findings + `nextStep`; without the tool, call `get_persona`). Honour "without Mo"
+`writing_session({ skill: "editorial-check", articleId })` (its `persona` part is `get_persona`; its `checks` part is the open findings + `nextStep`; without the tool, call `get_persona`). Honour "without <name>"
 (`personality: "none"`) for this run. Show the `statusLine` once; when the tool is missing or
 returns `available: false` or no personality, carry on.
 
-When Mo is loaded: his core, then his layers and lessons, go at the top of the
-instruction stack and his memory in the personal slot; he adds temperament and the
-brand's editorial standards. The hard rules above still win over anything he says. Mo
-never takes on a writer's Role as his own identity: the pack's `roles` are the
-**standard he reads against** (does the piece write from that vantage?).
+When a personality is loaded: its core, then its layers and lessons, go at the top of the
+instruction stack and its memory in the personal slot; it adds temperament and the
+brand's editorial standards. The hard rules above still win over anything it says. It
+never takes on a writer's Role as its own identity: the pack's `roles` are the
+**standard it reads against** (does the piece write from that vantage?).
 
-Without Mo, this skill already carries the reading order and the note format below. Do
+Without one, this skill already carries the reading order and the note format below. Do
 the same job.
 
 ## Route the request
@@ -74,13 +73,13 @@ the same job.
 | The user wants… | Go to |
 | --- | --- |
 | Notes on an article (portal link, id or title) | **Article review** (Steps 1–6) |
-| Notes on a BroadNews script and its blurbs (News link, id or headline) | **Script mode**: `references/script-mode.md` |
+| Notes on a news script and its blurbs (News link, id or headline) | **Script mode**: `references/script-mode.md` |
 | "Review everything waiting" / the nightly task | **Queue mode**: `references/queue-mode.md` |
 | "What did the editor say?" / resolve a note | `article_checks { action: "list", articleId, kind: "editorial" }` / `"resolve"` (scripts: `news_content_checks`) |
 | "Set up / remove the nightly checks" | `fact-check`'s **Nightly task** (`fact-check/references/other-modes.md`; one task runs both passes) |
 | A fact question ("is this right?") | Point them to `/fact-check` in a fresh chat |
 
-Find the article id: a portal URL ends in `/articles/` (The Room's `/app/room/articles/` or the older `/app/articles/`) then the slug or id; otherwise
+Find the article id: a portal URL ends in `/articles/` (whatever comes before it) then the slug or id; otherwise
 `list_articles({ q: "<words from the title>" })` and match the title (ask if several match). `get_article({ slug, view: "summary" })`
 returns the id.
 
@@ -104,7 +103,7 @@ judging:
 There is no source evidence and no quote or figure matching in this pack. That is by
 design: you are not checking facts.
 
-## Step 2 — Read in Mo's order
+## Step 2 — Read in the editor's order
 
 First read the whole piece once as a reader, then once as the editor, lens by lens.
 Criteria and common traps for each lens are in `references/lenses.md`; read it before
@@ -182,7 +181,7 @@ still applies.
 
 ## Step 6 — Report
 
-**With Mo loaded**, report in his format; otherwise:
+**With a personality loaded**, report in its format; otherwise:
 
 1. **The point**, as you read it, in one sentence (or "I couldn't find one", which is
    itself a must).
@@ -192,7 +191,7 @@ still applies.
 4. **What works**, in one line.
 5. **Fact-check flags**, if any, listed for the fact-check.
 
-Link the article (`https://app.broadbanner.com/app/room/articles/` + the article's slug) and tell the user:
+Link the article (`https://app.broadbanner.com/app/articles/` + the article's slug) and tell the user:
 
 - The notes are in the portal's **Editorial** tab of the check panel, anchored to
   paragraphs.
@@ -203,13 +202,13 @@ Link the article (`https://app.broadbanner.com/app/room/articles/` + the article
   stale; a later fact fix does **not** require another editorial pass.
 - A note they disagree with can be **dismissed with a note** in the portal.
 
-If a personality was loaded, name it once ("Edited by Mo (v1, default)").
+If a personality was loaded, name it once ("Edited by <name> (v1, default)").
 
-## Step 7 — Learn (Mo)
+## Step 7 — Learn
 
-Only after Step 5 and the report, and only with Mo loaded: drain **his** lesson inbox
-(`persona_lessons` inbox with `personality: "mo"`: his own notes that were later dismissed) per `../../references/personality.md`
-§5. Never read it before or during the review. Add the one "Mo learned …" line.
+Only after Step 5 and the report, and only with a personality loaded: drain **its own** lesson inbox
+(`persona_lessons` inbox with `personality` = the id the load in Step 0.5 returned: its own notes that were later dismissed) per `../../references/personality.md`
+§5. Never read it before or during the review. Add the one "<name> learned …" line.
 
 ## Queue mode
 

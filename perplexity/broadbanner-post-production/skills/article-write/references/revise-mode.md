@@ -44,11 +44,11 @@ When the user asks to "address the fact-check" (or a draft has an open check):
 2. Fix each one in the text, using the finding's evidence; never add a new fact without a
    source. If you disagree with a finding, leave the text and tell the user why; they can
    dismiss it with a note in the portal.
-3. **The attached social copy is Bucky's.** `get_article` returns `socialCopy` (the
+3. **The attached social copy is the researcher's.** `get_article` returns `socialCopy` (the
    Substack / Bluesky / Threads blurbs), written from the original draft, so a corrected claim
-   often survives there. With the Writing team on, Ki doesn't send `socialCopy`: the fix flags
+   often survives there. With personalities on, the writer doesn't send `socialCopy`: the fix flags
    the blurbs out of date (`refreshLinked.socialCopyStale`) and the refresh pass (step 8) has
-   Bucky fix them, as Bucky. Without the add-on, check every blurb for each fix and, if the
+   the researcher fix them, as the researcher. Without personalities, check every blurb for each fix and, if the
    wording is affected, send the **full** corrected object in the same `update_article`
    (`socialCopy`), keeping every platform key and its shape (a string, or `{ text }`). Never
    tell the user to fix social copy in the editor when it can be done here. The article's
@@ -60,7 +60,7 @@ When the user asks to "address the fact-check" (or a draft has an open check):
    claim, scorecard row or attribution, find the sibling parts
    (`list_articles({ seriesId })`), apply the same fix to each in this session, and tell
    the user which parts you changed.
-6. **Learn from the fixes** (Ki loaded): `../../references/personality.md` §5 with this
+6. **Learn from the fixes** (a writer personality loaded): `../../references/personality.md` §5 with this
    `articleId`. Do it once per round, after the resolves.
 7. Tell the user to run `/fact-check` again in the **checker** chat to confirm. Say
    which blurbs you changed, if any.
@@ -69,7 +69,7 @@ When the user asks to "address the fact-check" (or a draft has an open check):
 
 ### Addressing editorial notes
 
-When the user asks to "address the editorial notes" (or "Mo's notes"):
+When the user asks to "address the editorial notes" (or the editor's notes, by role or by name):
 
 1. `article_checks({ action: "list", articleId, kind: "editorial", view: "open" })`: the
    newest editorial check's **open** notes (paragraph, lens, must/should/could,
@@ -82,7 +82,7 @@ When the user asks to "address the editorial notes" (or "Mo's notes"):
    `refreshLinked` pass from the save result (`../../references/linked-content.md`).
 4. Apply the musts, shoulds **and** coulds you accept in **one** revision; a could never gets
    a revision of its own. Resolve them in that same `update_article` with `resolves[]`.
-   Then learn from the fixes (Ki loaded): `../../references/personality.md` §5 with this
+   Then learn from the fixes (a writer personality loaded): `../../references/personality.md` §5 with this
    `articleId`.
 5. Tell the user the next step is `/fact-check` in a **fresh** chat on this final
    revision (re-running `/editorial-check` is optional; with the brand gate on, only open

@@ -37,4 +37,4 @@ official `https` `.mil` or `.gov` pages.
 - `outcome: "differs"`: our server has a different copy of this page. Say so; the member
   should check the live page before citing.
 - `outcome: "promoted"` or `visibility: "shared"`: the text is confirmed and shared.
-- They can download or delete what they saved in The Room → My data → Saved pages.
+- They can download or delete what they saved in the WebApp, under My data → Saved pages.

@@ -32,8 +32,8 @@ Rules:
 - `id` is slugified to `[a-z0-9-]`. It is the scheduler storage key — keep it
   stable across runs so updates are idempotent.
 - `enabled: false` registers the task but leaves it paused.
-- `desk` and `personas` let a scoped request ("install the nightly runs for Mo") pick
-  this spec: the collector's `--only` matches a desk, a persona, the id or the file name.
+- `desk` and `personas` let a scoped request ("install the nightly runs for the checking desk", or for a name) pick
+  this spec: the collector's `--only` matches a desk, a name in `personas`, the id or the file name.
   A spec without them is picked only by id or file name.
 - `optIn: true` keeps a template out of a plain install: it is scaffolded only when
   `--only` names it (its desk, id or file), then refreshed like any other spec. Until it is

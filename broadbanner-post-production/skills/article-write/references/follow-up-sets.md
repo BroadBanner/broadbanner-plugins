@@ -5,10 +5,10 @@ article is **published**, up to three more sets (2–4) can be written with the 
 `article_blurb_sets` tool, so the piece keeps reaching people over the next days. Each set
 quotes ONE passage of the published text and makes ONE point.
 
-**Bucky writes the blurbs** (Nick, 2026-12-04). With the Writing team on, load Bucky first
+**The researcher writes the blurbs** when personalities are on: load the researcher first
 (`team_session { personalities: ["bucky"] }`, or `personality: "bucky"` on `writing_session`) and
-write every set as Bucky. Ki writes them only when the member asks for Ki. Without the add-on, write
-them in the skill's own voice.
+write every set as the researcher. The writer writes them only when the member asks for that. Without
+personalities, write them in the skill's own voice.
 
 ## Write
 
