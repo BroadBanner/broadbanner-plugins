@@ -21,12 +21,16 @@ When the user asks for changes to a draft (this run's, or an existing one):
 5. **Refresh the linked content, unasked.** If the save result has `refreshLinked`, run the
    pass in `../../references/linked-content.md` (the article's scripts and its own blurbs:
    rewrite only what changed as drafts, or mark them reviewed).
-6. **Episode review with a new headline** (`form: "episode-review"`, `title` changed): its cover
-   shows the old one. A `canva-cover` skill in this session → follow its "Remake on a title or
-   date change". Else, in `article_list_media`, find the image whose address is the article's
-   `coverImageUrl`; only when its alt text starts `Title card:`, make a new one as in
-   `../article-publish/SKILL.md` Step 3c.2. No `article_cover` tool, or it failed → tell the user
-   the cover still shows the old headline. Any other cover is the member's: leave it.
+6. **Episode review with a new headline** (`form: "episode-review"`, `title` changed). A cover we
+   made shows the old one. In `article_list_media`, find the image whose address is the article's
+   `coverImageUrl`. It is ours when its alt text starts `Title card:` or its credit has
+   `(Canva template`; any other cover is the member's: leave it, and say nothing.
+   - Ours, and the article is published already → leave it.
+   - Ours, and a `canva-cover` skill is in this session → follow its "Remake on a title or date
+     change".
+   - Our title card, no such skill → make a new one as in `../article-publish/SKILL.md` Step 3c.2.
+   - Whenever the old cover stays (published, a Canva cover without that skill, no `article_cover`
+     tool, or it failed) → tell the user the cover still shows the old headline.
 7. Report the URL, the revision note and the linked items you refreshed, and remind the user to
    publish in the portal.
 
