@@ -19,7 +19,7 @@ workspace.
 | ------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `live_schedule` (action `list`) | none                                                                          | `{ generatedAt, shows: [...], _fetch: { cfCacheStatus, age, cfRay } }` — the `GET /v1/shows` envelope verbatim, served fresh each call. |
 | `restream_events` (action `workspaces`) | none                                                                          | `{ accounts: [{ id, workspaces: [{ workspaceName, isDefault, podIds }] }] }` verbatim — the account → workspace → pod-id catalog. |
-| `restream_events` (action `list`) | `{ workspace?, event_status? }`                                               | `{ restream_events: [...] }` — the D1 cache. **Informational only**, never a scheduling gate.    |
+| `restream_events` (action `list`) | `{ workspace?, event_status? }`                                               | `{ restream_events: [...] }` — the D1 cache, one row per upcoming show. **Informational only**, never a scheduling gate.    |
 | `restream_events` (action `upsert`) | `{ showId, publication, event_status, event_id, scheduled_at, workspace? }`   | `{ ok, created, changed, updated }`                                                              |
 
 `changed: false` is success — the row already matched what you sent.
@@ -43,18 +43,21 @@ case OMIT the `workspace` arg entirely** (never pass an empty string).
 
 ### `restream_events` (action `list`)
 
-Replaces the courtesy `GET /v1/restream-events?workspace=`. Filters by optional
-`workspace` and `event_status`. This is a read of the D1 cache and is **not** an
+Returns one row per upcoming show (from two days ago on) in the brands you
+administer. Filters by optional `workspace` (the `workspaceName`, `Default`
+included) and `event_status`. `restream_workspace` in a row is the workspace
+**id**: never pass it to `upsert`, whose `workspace` is the name. This is a read of the D1 cache and is **not** an
 authoritative "is this scheduled" signal — the browser status badge in Step 2 is
-the sole authority. Use it only for an informational log.
+the sole authority. Use it for an informational log and the repair check
+(`repair-scheduled-events.md`).
 
 ### `restream_events` (action `upsert`)
 
 Replaces `PATCH /v1/restream-events/:show_id`. INSERTs if no row exists for the
 `(show_id, workspace)` pair, otherwise UPDATEs only the fields you pass.
 
-- `publication` (**required**) — the `X-Publication` id (`sotsp`, `babm`, `lr`,
-  …). The tool sets the `X-Publication` header from it; without it the call
+- `publication` (**required**) — the show's `brandId` (`sotsp`, `babm`, `lr`,
+  …), not the `seriesId` prefix: a series that moved brand keeps its old prefix. The tool sets the `X-Publication` header from it; without it the call
   fails with a missing-publication error.
 - `workspace` (**optional**) — the Restream workspace name. **OMIT it when the
   show's workspace is the account default** (`isDefault === true`) or when the

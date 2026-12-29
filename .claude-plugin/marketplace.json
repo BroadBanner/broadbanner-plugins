@@ -11,7 +11,7 @@
     {
       "name": "broadbanner-live-production",
       "source": "./broadbanner-live-production",
-      "version": "0.9.0",
+      "version": "0.9.1",
       "description": "Live-production automation for BroadBanner. Schedule Substack lives (hosts with Creator Workspace and brand admins) and Restream lives (brand admins), and publish clips to TikTok, YouTube, and Facebook via the Restream clips UI. Banner and Backbone Media's Restream account runs in the Claude built-in browser, other accounts in Chrome, with a signed-in check first.",
       "author": {
         "name": "Banner and Backbone Media"

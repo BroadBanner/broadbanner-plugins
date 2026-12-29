@@ -27,11 +27,12 @@ Step 2).
 
 For each `restream_scheduled` show inside the horizon whose `scheduledStart`
 is still in the future, find its D1 row with `restream_events({ action: "list", workspace })`
-(one call per workspace, shared with the courtesy log). Mark the show:
+(one call per workspace, shared with the courtesy log). There is one row per show, with the
+channel and the event on it. Mark the show:
 
 - `needsRepair: "channel"` when the row has `channel_created_at` and
   `scheduled_at` and `channel_created_at > scheduled_at`, or when the row's
-  `channel_id` is null.
+  `channel_id` is null (the series' workspace has no channel for it yet).
 - otherwise `needsRepair: "check"`. Step R1 compares the visible date/time,
   which costs nothing extra.
 

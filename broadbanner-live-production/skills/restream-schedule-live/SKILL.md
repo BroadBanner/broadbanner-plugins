@@ -41,12 +41,12 @@ All data access goes through these tools — there is no `curl`, no `API_BASE`, 
 | ------------------------ | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `live_schedule` (action `list`) | `{ states: ["substack_scheduled","restream_paired","restream_scheduled"] }`               | `GET /v1/shows` **filtered server-side** to those states. Returns `{ generatedAt, shows: [...matching], _fetch: { cfCacheStatus, totalShows, returnedShows, age, cfRay } }`, served fresh each call. **Always pass `states`** — the unfiltered org-wide snapshot is ~600 KB and overflows the tool-result cap. |
 | `restream_events` (action `workspaces`) | none                                                                                      | `GET /v1/restream-workspaces`. Returns `{ accounts: [{ id, displayName, workspaces: [{ workspaceName, displayName, isDefault, podIds }] }] }` verbatim. `workspaces[].displayName` is the label shown in the Restream Studio left sidebar. |
-| `restream_events` (action `list`) | `{ workspace?, event_status? }`                                                           | `GET /v1/restream-events`. Returns `{ restream_events: [...] }`. **Courtesy/informational only** — never a scheduling gate.          |
+| `restream_events` (action `list`) | `{ workspace?, event_status? }`                                                           | `GET /v1/restream-events`. Returns `{ restream_events: [...] }`, one row per upcoming show. **Courtesy/informational only** — never a scheduling gate.          |
 | `restream_events` (action `upsert`) | `{ showId, publication, event_status, event_id, scheduled_at, workspace? }`               | `PATCH /v1/restream-events/:show_id`. The tool sets `X-Actor: skill:restream-schedule-live`, `X-Publication`, and the `workspace` query param FOR you. |
 
 **Passing `publication` and `workspace` to `restream_events` (action `upsert`):**
 
-- `publication` is the `X-Publication` id (e.g. `sotsp`, `babm`, `lr`). **Required.** Derive it deterministically as the **prefix of the show's `seriesId` before the first hyphen** — `sotsp-im` → `sotsp`, `babm-afbc` → `babm`, `lr-lr` → `lr`. This holds for every series in the ecosystem (the seriesId is always `<publicationId>-<slug>`). Do NOT use the `brand` field for this.
+- `publication` is the `X-Publication` id (e.g. `sotsp`, `babm`, `lr`). **Required.** Pass the show's **`brandId`**. Not the `brand` field, which is a slug, and not the prefix of `seriesId`: a series that moved to another brand keeps its old prefix (`babm-pv` belongs to `sotsp`), and the wrong brand makes the write fail with `not_found`. Only when a show has no `brandId` (an older connector), use the prefix of `seriesId` before the first hyphen.
 - `workspace` is the Restream workspace name. **OMIT it entirely when the show's workspace is the account default** (the `isDefault` case) — do NOT pass an empty string. Pass a workspace name only for a non-default workspace.
 
 `changed: false` is success — the row already matched. On a transient/`5xx` tool error, retry the call (up to 3×, brief backoff). On an authorization error, stop — the connector session isn't admin. See `references/gateway-auth.md` for the full tool reference.
@@ -144,13 +144,13 @@ Scheduling state lives in D1's `restream_events` table, reached through the conn
 
 **Row identity is `(show_id, restream_workspace)`** — a single show can have a row per workspace because each Restream workspace carries its own **API** OAuth credential set on the server side (the SOTSP account's `sots` and `tfl` workspaces are the canonical example). When the user's Restream account has no workspace selector at all, the workspace is `null` and there's exactly one row per show.
 
-The account → workspace → pod-id catalog comes from `restream_events` (action `workspaces`) (no arguments). The response is account-oriented — `accounts[i]` is a Restream account (1:1 with networks), each with its `workspaces[]` and per-workspace `podIds[]`. Look up a series by walking `accounts[].workspaces[].podIds[]`: the matching workspace's `workspaceName` is the D1/API identity (the `workspace` arg), and its `displayName` is the **sidebar label** you click in the browser (Step 1.5). When `isDefault` is true, **omit the `workspace` arg** on `restream_events` (action `upsert`); Restream's API treats single-workspace accounts as not requiring it. For multi-workspace accounts, each workspace must be queried independently (one `restream_events({ action: "list", workspace })` per workspace).
+The account → workspace → pod-id catalog comes from `restream_events` (action `workspaces`) (no arguments). The response is account-oriented — `accounts[i]` is a Restream account (1:1 with networks), each with its `workspaces[]` and per-workspace `podIds[]`. Look up a series by walking `accounts[].workspaces[].podIds[]`: the matching workspace's `workspaceName` is the D1/API identity (the `workspace` arg), and its `displayName` is the **sidebar label** you click in the browser (Step 1.5). When `isDefault` is true, **omit the `workspace` arg** on `restream_events` (action `upsert`); Restream's API treats single-workspace accounts as not requiring it. For multi-workspace accounts, ask for each workspace on its own (one `restream_events({ action: "list", workspace })` per workspace).
 
 > **One browser session covers every workspace of ONE account.** The per-workspace credential split above is an API/server concern only. Each Restream **account** is signed in in its own browser (`../../references/browser-routing.md`). Within that browser, the Restream login lists **all** of that account's workspaces in the left sidebar, and one Restream Studio tab can switch between them in-app. Do not log out/in, open another Chrome profile, or open a separate tab per workspace — switch in the sidebar (Step 1.5).
 
 > The catalog lives in D1's `restream_accounts` + `restream_workspaces` + `pods.restream_workspace_id` (D1 migs 0027 + 0028) — adding a new account, workspace, or series assignment is a SQL change, no skill edit + redeploy. The legacy `references/restream-workspaces.json` is retained in-repo only as historical reference.
 
-**Read path** — `restream_events({ action: "list", workspace })` returns the workspace's rows; an optional `event_status` narrows by status. This is a read of the D1 cache, **not** an authoritative source for "is this event already scheduled" — Step 0 explicitly does not use this tool as a pre-flight filter (see the warning in Step 0). Treat any read here as informational. The response shape:
+**Read path** — `restream_events({ action: "list", workspace })` returns **one row per upcoming show** (from two days ago on) whose series streams through that workspace now, with the channel and the event on the same row; an optional `event_status` narrows by status. `restream_workspace` in the answer is the workspace **id** (`sotsp-sots`). Never pass it to `upsert`: its `workspace` is the **name** from `workspaces` (`workspaceName`, e.g. `sots`). This is a read of the D1 cache, **not** an authoritative source for "is this event already scheduled" — Step 0 explicitly does not use this tool as a pre-flight filter (see the warning in Step 0). Treat any read here as informational. The response shape:
 
 ```json
 {
@@ -159,16 +159,16 @@ The account → workspace → pod-id catalog comes from `restream_events` (actio
       "show_id": "show-abc-123",
       "brand_id": "sotsp",
       "pod_id": "sotsp-cio",
-      "restream_workspace": "sick-of-this-show",
-      "show_title": "Chronically Illing Out | E27 - Writing, Creating, and Caring For Yourself",
-      "show_date": "2026-04-13",
+      "restream_workspace": "sotsp-sots",
+      "show_title": "Chronically Illing Out | E61 - Writing, Creating, and Caring For Yourself",
+      "show_date": "2027-01-04",
       "channel_id": 12345,
-      "channel_name": "Chronically Illing Out | E27 ... - 2026-04-13",
-      "channel_created_at": "2026-04-10T14:30:00.000Z",
+      "channel_name": "Chronically Illing Out | E61 ... - 2027-01-04",
+      "channel_created_at": "2027-01-02T14:30:00.000Z",
       "event_id": "abc-def-123",
       "event_status": "scheduled",
-      "scheduled_at": "2026-04-11T20:00:00.000Z",
-      "last_synced_at": "2026-05-13T13:58:00.000Z"
+      "scheduled_at": "2027-01-02T20:00:00.000Z",
+      "last_synced_at": "2027-01-03T13:58:00.000Z"
     }
   ]
 }
@@ -581,7 +581,7 @@ Then call `restream_events` (action `upsert`) with the three write fields (`even
 restream_events({
   action: "upsert",
   showId: <show.id>,
-  publication: "<seriesId prefix before first hyphen — e.g. sotsp / babm / lr>",
+  publication: "<show.brandId — e.g. sotsp / babm / lr>",
   event_status: "scheduled",
   event_id: "<restream event UUID>",
   scheduled_at: "<ISO 8601, e.g. new Date().toISOString()>",
@@ -589,7 +589,7 @@ restream_events({
 })
 ```
 
-**`publication` is required** — it's the `seriesId` prefix before the first hyphen (see the tools table note). The tool maps it to the `X-Publication` header the Data Worker requires; without it the call fails with a missing-publication error.
+**`publication` is required** — it's the show's `brandId` (see the tools table note). The tool maps it to the `X-Publication` header the Data Worker requires; without it the call fails with a missing-publication error.
 
 **Upsert semantics:** if no row exists yet for the (show_id, workspace) pair, the server creates it (the poller may not have seen this channel yet). Otherwise it updates the three fields and leaves channel metadata alone. The response distinguishes the cases:
 
