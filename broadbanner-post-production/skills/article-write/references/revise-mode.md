@@ -1,6 +1,6 @@
 # Article Write — Revise mode
 
-Loaded on demand from `SKILL.md`. Moved verbatim from the skill body (efficiency plan D1): the rules are unchanged. Paths below are relative to the skill folder (where SKILL.md is), as in the skill itself.
+Loaded on demand from `SKILL.md`. Moved from the skill body (efficiency plan D1). Paths below are relative to the skill folder (where SKILL.md is), as in the skill itself.
 
 ## Revise mode
 
@@ -21,7 +21,13 @@ When the user asks for changes to a draft (this run's, or an existing one):
 5. **Refresh the linked content, unasked.** If the save result has `refreshLinked`, run the
    pass in `../../references/linked-content.md` (the article's scripts and its own blurbs:
    rewrite only what changed as drafts, or mark them reviewed).
-6. Report the URL, the revision note and the linked items you refreshed, and remind the user to
+6. **Episode review with a new headline** (`form: "episode-review"`, `title` changed): its cover
+   shows the old one. A `canva-cover` skill in this session → follow its "Remake on a title or
+   date change". Else, in `article_list_media`, find the image whose address is the article's
+   `coverImageUrl`; only when its alt text starts `Title card:`, make a new one as in
+   `../article-publish/SKILL.md` Step 3c.2. No `article_cover` tool, or it failed → tell the user
+   the cover still shows the old headline. Any other cover is the member's: leave it.
+7. Report the URL, the revision note and the linked items you refreshed, and remind the user to
    publish in the portal.
 
 ### Fixing fact-check findings

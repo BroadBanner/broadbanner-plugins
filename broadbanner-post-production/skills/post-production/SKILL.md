@@ -171,7 +171,8 @@ hosts, guests, effectiveArticleConfig }`, `episodeSlug`, `episodeTitle`, `episod
 **Skill:** `../article-publish/SKILL.md`
 
 **Purpose:** Push the generated markdown as an **editable DRAFT** into the member portal
-via the `create_article` connector tool, and return the portal URL. **No git, no Pages.**
+via the `create_article` connector tool, give it a cover (optional: a failure never stops the
+chain), and return the portal URL. **No git, no Pages.**
 
 **Carry in:** everything from Step 4 plus `seriesId`, `showId`, `episodeDate`,
 `episodeSlug`, `transcriptId` (linked to the new article so it's downloadable there).
@@ -193,6 +194,7 @@ Transcript:  stored in BroadBanner (<transcriptId>; raw <rawChars> / corrected
              <correctedChars> chars) — corrected against live roster
              (primary host <name>; hosts <…>; guests <…>)
 Published:   DRAFT → <url>  (transcript downloadable from the draft page)
+Cover:       <article-publish's cover line; leave out if none>
 
 Next: open the review in the portal to edit and publish. It is a DRAFT — nothing is
 public until you publish it there. Before publishing: in a new chat run

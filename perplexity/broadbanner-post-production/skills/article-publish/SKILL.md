@@ -121,6 +121,30 @@ the chain stored no transcript (e.g. publishing a hand-written review). A failur
 **not** fatal: the article is already created, so report "transcript not linked" and
 move on.
 
+### Step 3c: Give the review a cover
+
+The draft is already saved. **Nothing here can fail the review**: any problem is one line in
+the report, and you carry on.
+
+1. **Created with a `coverImageUrl`** → skip this step: "Cover: kept the one you gave."
+2. **Title card.** `article_cover` isn't in the connector → skip to 3, and say nothing about
+   it. Else:
+
+   ```
+   article_cover({ title: "<headline without the series and episode prefix>", highlights: ["<1–3 phrases copied exactly from it>"],
+                   kicker: "<articleLabel or series title>", seriesName, brandName, dateLabel: "<e.g. Dec. 28, 2026>",
+                   seriesId, articleId: "<id from create_article>" })
+   update_article({ id: "<id>", coverMediaId: "<media.id>" })
+   ```
+
+   Leave `altText` out: a later headline change finds our title card by its default
+   (`Title card: …`). Refused (title too long, highlight not in the title) → fix and retry once.
+3. **Canva cover.** If a `canva-cover` skill is available in this session, run it on the
+   article. It replaces the title card only when its own cover is ready. No such skill → say
+   nothing.
+
+An audio cover is made only when the member asked for one, as the very last thing.
+
 ### Step 4: Report to the user
 
 The draft is the starting point the writing memory learns from. Any edits the creator makes in the portal before publishing (body or social copy) shape the next episode's draft. Tell them so in the report: "Edit freely; your changes teach the next draft."
@@ -139,6 +163,7 @@ Title:  <title>
 Series: <seriesId>  (show: <showId or series-level>)
 Draft:  <url>
 Transcript: linked — downloadable from the draft page (or: not linked — <reason>)
+Cover:  <Canva cover | title card, with the reason if Canva was tried | kept the one you gave>   (leave out if none)
 
 Open the draft to edit and publish. Social copy is attached for distribution.
 ```
