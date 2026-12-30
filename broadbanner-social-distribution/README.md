@@ -16,7 +16,7 @@ checks who is signed in again right before each Post and refuses on a mismatch
 
 | Skill                      | Auth path                | What it does                                                                                                                   |
 | -------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `substack-note`            | MCP connector (+ browser) | Post a text Note to Substack via browser automation, or queue an image note for Bluesky/Threads. Worker KV is SoT.             |
+| `substack-note`            | MCP connector (+ browser) | Post a text Note to Substack via browser automation, or put an image note in the member's queue. What goes to Bluesky/Threads waits for the member's OK in BannerBlast → Queue. Worker KV is SoT.             |
 | `substack-video-note`      | Local-only / technique ref | Post a Substack Note with a video clip via browser automation (fetches the clip from R2 in-page). Interactively reads/updates a tracker JSON; also the **browser-technique reference** reused by `release-substack-clips`. |
 | `release-substack-text`    | MCP connector (+ browser) | **Consumer (text).** Scheduled poller for web-composed text posts: calls the **BroadBanner MCP connector** (`whoami` action `context`; `post_queue` actions `pending` and `mark`, channel `substack`) — **no local creds or config** — and posts each as a Substack Note via browser automation (reuses substack-note). Substack-only; Bluesky/Threads go via the Worker queue. Single self-contained task. |
 | `release-substack-clips`   | MCP connector (+ browser) | **Consumer (clips).** Scheduled poller for video clips — the MCP successor to the old `refill-clip-queue` + `drain-clip-queue` pair. Calls the connector (`whoami` action `context`; `post_queue` actions `pending` and `mark`, channel `substack_clips`) — **no local creds, config, or local queue** — and posts each clip as a Substack video Note (reuses substack-video-note's in-page R2 fetch + inject). Substack-only; caps 2/run. |
@@ -35,7 +35,7 @@ the brand account holds. See `references/brand-account-release.md`; the schedule
 1. You tell Claude to post a note (e.g., "post this to Substack").
 2. Claude confirms the text with you, then automates the browser to post it.
 3. The skill ingests a tracker into the BannerBlast Distribution Worker via the Gateway BFF (`https://gateway.broadbanner.com/v1/posts`) with Substack marked `posted` and Bluesky/Threads `pending`.
-4. The Worker handles cross-posting to Bluesky and Threads on a staggered schedule. The Worker's KV record is the system of record; no local tracker JSON is written by this skill.
+4. Once the member approves the post in BannerBlast → Queue, the Worker cross-posts to Bluesky and Threads on a staggered schedule. The Worker's KV record is the system of record; no local tracker JSON is written by this skill.
 
 ## Requirements
 

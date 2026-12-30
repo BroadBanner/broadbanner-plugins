@@ -1,6 +1,6 @@
 ---
 name: substack-note
-description: "Post a text Note to Substack, OR queue a text+image note (Substack + Bluesky + Threads) via the BroadBanner MCP connector — no local credentials, config, or tracker files. Use when the user wants to post a note, says 'post this to Substack' / 'share this as a note', or sends an image+caption. Text path: browser-posts to Substack, then queues Bluesky/Threads via post (kind text). Image path: no browser — post (kind image) queues Bluesky/Threads now; Substack releases later via release-substack-text (which attaches the image). Worker KV is SoT."
+description: "Post a text Note to Substack, OR queue a text+image note (Substack + Bluesky + Threads) via the BroadBanner MCP connector — no local credentials, config, or tracker files. Use when the user wants to post a note, says 'post this to Substack' / 'share this as a note', or sends an image+caption. Text path: browser-posts to Substack, then hands Bluesky/Threads to post (kind text). Image path: no browser, post (kind image). What goes through post waits for the member's OK in BannerBlast → Queue; Substack then releases via release-substack-text. Worker KV is SoT."
 metadata:
   requiresTool: banner_blast
 ---
@@ -11,8 +11,12 @@ Post a text Note to Substack, or queue a text+image note for all three platforms
 
 Two branches:
 
-- **Text note** — browser automation posts to Substack, then the skill calls **`post`** (kind `text`) with `substackPosted: true` (Substack recorded posted; Bluesky/Threads queued).
-- **Text+image note** — no browser here. The skill calls **`post`** (kind `image`) with the image (a public URL or base64 bytes); the connector uploads to R2 and queues Bluesky/Threads **immediately** (they post images via API), while Substack is left **pending** and released later by the scheduled `release-substack-text` skill, which fetches the image from R2 and posts it as a Note. (Substack has no posting API, so the image goes out on the browser-release schedule, not the instant this skill runs.)
+- **Text note** — browser automation posts to Substack, then the skill calls **`post`** (kind `text`) with `substackPosted: true` (Substack recorded posted; Bluesky/Threads wait for the member's OK).
+- **Text+image note** — no browser here. The skill calls **`post`** (kind `image`) with the image (a public URL or base64 bytes); the connector uploads it to R2 and the post waits for the member's OK. Once approved, Bluesky/Threads go out (they post images via API) and Substack is released by the scheduled `release-substack-text` skill, which fetches the image from R2 and posts it as a Note. (Substack has no posting API, so the image goes out on the browser-release schedule, not the instant this skill runs.)
+
+**What goes through `post` waits for the member's OK.** The answer is `{ waiting: true, approveUrl }`: nothing
+is out yet. Say so and give the link. A "yes" in this chat doesn't send it, and no tool can approve it: only the
+member can, in BannerBlast → Queue. Never open that page in a browser, and don't send the post a second time.
 
 **No local credentials, no config file, no tracker JSON.** Identity, the Substack handle, and the authorized series all come from the connector (the creator signed in once via WorkOS). The browser is used *only* for the actual Substack text post. This is the post-CLI path — do **not** look for `broadbanner.config.json`, `.creds/`, `~/.broadbanner/`, `banner-blast init`, a cap-token, or HMAC signing.
 
@@ -81,10 +85,9 @@ When ambiguous: ask once — "Is this text-only, or do you want to include an im
 ## TEXT+IMAGE NOTE PATH (Steps A1–A3)
 
 This path uses **no browser**. The skill hands the image to the connector's **`post`** (kind `image`)
-tool, which uploads it to R2 and ingests a text+image tracker: **Bluesky/Threads queue
-immediately** (they post images via API), and **Substack is left pending** for the scheduled
-`release-substack-text` skill to post via browser (it attaches the image from R2). Full
-release — all three platforms — just with Substack on the release schedule rather than instant.
+tool, which uploads it to R2 and holds it **until the member approves it** in BannerBlast → Queue.
+Then Bluesky/Threads go out (they post images via API), and the scheduled `release-substack-text`
+skill posts it to Substack via browser (it attaches the image from R2).
 
 ### Step A1: Confirm caption, image, and series
 
@@ -97,15 +100,15 @@ Resolve the series from `PODS` (the `pods` from `whoami` action `context`, captu
 Show confirmation:
 
 ```
-I'll queue this as a text+image note for Bluesky, Threads, and Substack
-(Bluesky/Threads post shortly; Substack goes out on the next scheduled release):
+I'll put this text+image note for Bluesky, Threads, and Substack in your queue.
+It goes out once you approve it there (Substack on the next scheduled release after that):
 
 Caption:  {caption text}
 Image:    {filename or URL}
 Alt text: {alt text or "(none — recommended to add one)"}
 Series:   {series id}
 
-Ready to queue?
+Put it in your queue?
 ```
 
 ### Step A2: Resolve the image into a `post` argument
@@ -125,7 +128,7 @@ the same limits and will reject otherwise.
 
 Call **`post`** with `{ kind: "image", caption, podId, altText?, (imageUrl | imageBase64 + mime) }`.
 Append the brand from Step 0.5 only if one was explicitly passed to this run. The caption is
-the exact note text. Response: `{ trackerId, r2Key, publicUrl }`.
+the exact note text. Response: `{ trackerId, r2Key, publicUrl, waiting, approveUrl, expiresAt }`.
 
 If `post` (kind `image`) errors, surface the message and stop — common causes are an unauthorized series
 (not in `PODS`), an oversized/unsupported image, or an unreachable backend. Do **not** fall
@@ -134,17 +137,16 @@ back to a cap-token, `POST /v1/posts/media`, or a local tracker.
 Report:
 
 ```
-Text+image note queued
+Not posted yet: your text+image note is waiting for your OK
+Approve it here: {approveUrl}
 Tracker ID: {trackerId}
 
-  Substack: pending (releases on the next scheduled run)
-  Bluesky:  queued
-  Threads:  queued
+  Substack, Bluesky, Threads: waiting for your OK (it lapses on {expiresAt})
 ```
 
 No browser opened, no local files written. Worker KV is the system of record. The image is
-now in R2; the scheduled `release-substack-text` skill will fetch it and post the Substack
-Note on its next run. (If the user only wants Bluesky/Threads and no Substack, pass
+now in R2; after the member's OK the scheduled `release-substack-text` skill fetches it and
+posts the Substack Note on its next run. (If the user only wants Bluesky/Threads and no Substack, pass
 `targets: { bluesky: true, threads: true }` in that call: only platforms set true post, and Substack
 is recorded skipped.)
 
@@ -313,10 +315,10 @@ If ambiguous: wait 5 seconds, reload once more, re-check. If still absent after 
 
 **ANTI-DUPLICATE GUARD:** Before any retry at any point in this workflow, verify against the profile first. A post may have succeeded even if the modal behaved unexpectedly.
 
-### Step 6: Queue Bluesky/Threads via `post` (kind `text`)
+### Step 6: Hand Bluesky/Threads to `post` (kind `text`)
 
 The Substack post is already live (browser). Now hand the same text to the connector so the
-Worker queue posts Bluesky and Threads — call **`post`**:
+Worker posts Bluesky and Threads once the member approves them — call **`post`**:
 
 ```
 post({ kind: "text", text: "<NOTE_TEXT>", substackPosted: true })
@@ -333,7 +335,8 @@ post({ kind: "text", text: "<NOTE_TEXT>", substackPosted: true })
 - **Scheduled note:** skip this step. The connector can't hold Bluesky/Threads until the
   Substack time yet, so tell the user they weren't queued.
 
-Response: `{ trackerId }`. The connector schedules Bluesky/Threads downstream.
+Response: `{ trackerId, waiting: true, approveUrl }`. Bluesky and Threads aren't out: they wait for the
+member's OK in BannerBlast → Queue.
 
 **On failure:** if `post` (kind `text`) errors, the **Substack post already succeeded** — do NOT
 re-post on Substack. Report the queue failure separately:
@@ -359,15 +362,14 @@ Note posted to Substack
 Tracker ID: {trackerId}
 
   Substack: posted
-  Bluesky:  queued
-  Threads:  queued
+  Bluesky, Threads: not posted yet, waiting for your OK: {approveUrl}
 ```
 
 A scheduled note reports `Substack: scheduled for {day, time} ({time zone})` and `Bluesky/Threads: not queued`.
 
 Worker KV is the system of record. No local tracker files are written.
 
-Note on latency: typical ingest→posted is 1–15 minutes on Bluesky, with Threads following 5–15 seconds later. If the user wants real-time confirmation, point them at Bluesky / Threads directly.
+Note on latency: once approved, it's typically 1–15 minutes on Bluesky, with Threads following 5–15 seconds later. If the user wants real-time confirmation, point them at Bluesky / Threads directly.
 
 ---
 

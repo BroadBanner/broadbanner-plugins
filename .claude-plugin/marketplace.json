@@ -11,7 +11,7 @@
     {
       "name": "broadbanner-live-production",
       "source": "./broadbanner-live-production",
-      "version": "0.9.1",
+      "version": "0.9.2",
       "description": "Live-production automation for BroadBanner. Schedule Substack lives (hosts with Creator Workspace and brand admins) and Restream lives (brand admins), and publish clips to TikTok, YouTube, and Facebook via the Restream clips UI. Banner and Backbone Media's Restream account runs in the Claude built-in browser, other accounts in Chrome, with a signed-in check first.",
       "author": {
         "name": "Banner and Backbone Media"
@@ -20,7 +20,7 @@
     {
       "name": "broadbanner-post-production",
       "source": "./broadbanner-post-production",
-      "version": "0.37.0",
+      "version": "0.37.1",
       "description": "Production+ post-production for BroadBanner creators (post_production_distribution add-on). Turn a finished Substack live draft into a review: file its section, store and correct the transcript against the live roster, and generate the review in the brand/series voice. article-write drafts opinion pieces and essays; editorial-check (editor notes) and fact-check run independent second-agent checks of any draft. Everything lands as an editable portal DRAFT via the BroadBanner MCP connector.",
       "author": {
         "name": "Banner and Backbone Media"
@@ -47,7 +47,7 @@
     {
       "name": "broadbanner-social-distribution",
       "source": "./broadbanner-social-distribution",
-      "version": "0.49.3",
+      "version": "0.49.4",
       "description": "Social posting toolkit for BroadBanner creators (Core tier / banner_blast). Post text, image, and video notes to Substack/Bluesky/Threads and release queued Substack notes and clips. Each account posts from whichever open browser is signed in as it (a Chrome profile or the Claude app's browser), checked again before every post. Live-stream scheduling moved to the broadbanner-live-production plugin.",
       "author": {
         "name": "Banner and Backbone Media"

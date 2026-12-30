@@ -43,6 +43,11 @@ When the member edits the article and a set's quote is no longer in it, the list
 
 Only on the member's say-so, and only an approved set: `post` (kind `text` or `image`) with
 `articleId` and `part: "blurbs:N"`, text from that set. The connector refuses a set that isn't
-approved or whose quote is gone, and records where it went. Send each set at or after its
+approved or whose quote is gone. A set the member approved in the WebApp, sent as text with its exact
+words, goes out and is recorded. Anything else answers `waiting: true`: nothing was posted. Say it's
+waiting for their OK in BannerBlast → Queue, give `approveUrl`, and don't send it again or record it as
+posted. A yes in chat doesn't send it, and never open that page yourself. A set approved here in chat counts
+as Claude's approval: it waits too, and its Substack note isn't planned until the member approves the set in
+the WebApp. Send each set at or after its
 `suggestedAt`; sets go out on different days, never back to back. Remove a set
 (`action: "remove"`) only when the member asks; a set that went out stays in the record.
