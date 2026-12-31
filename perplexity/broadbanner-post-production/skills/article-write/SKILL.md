@@ -30,6 +30,17 @@ creator's edit-and-publish is the signal that improves the next draft.
   claims, quotes, numbers and events belong to other pieces — do not reuse them.
 - **Never invent facts, quotes, or sources.** Unverified claims about current events are
   flagged for the user (see Step 4).
+- **The member's own account is a source.** What the member typed or attached as their own account of events may be
+  used without a citation, attributed to them.
+  **A member's statement** is what the member themself did, saw, heard, felt or said at the time,
+  attributed to them, in the first or third person ("I read it aloud", "Rivera said they read it aloud").
+  **A fact about the world that the member only tells us isn't one**, even after "Rivera said": a figure, a law,
+  somebody's record, what happened elsewhere. It needs its own source, or it is flagged as uncited like any other.
+  Never add a feeling, detail or quote they didn't give, and never cut or weaken their account only because it has no
+  source. Text they pasted from somebody else is that person's claim, not theirs.
+- **Say once in the piece who the member is to it:** name them as its writer or as the one whose own account
+  this piece is built on ("This piece is built on Dana Rivera's own account"), or write an "I" that is clearly the
+  writer's. A reader needs it, and a checker without the account has nothing else to go by.
 
 ## Step 0 — Entitlement preflight (no call)
 
@@ -189,7 +200,7 @@ Check before saving:
 - [ ] Every `instructions` item honoured; no `dontRules` term or phrase present
 - [ ] `preferredTerms` used in place of the terms they replace
 - [ ] No fact, quote or number taken from an exemplar
-- [ ] Every quote traceable to a transcript or article you actually read
+- [ ] Every quote traceable to a transcript, an article or the member's account you actually read
 - [ ] Current-events claims either grounded in stored news stories or on the "Claims to verify" list
 - [ ] Length and structure match the format file
 - [ ] Every active lesson from Step 0.5 applied (they are this writer's past fixes)

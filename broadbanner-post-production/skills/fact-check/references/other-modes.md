@@ -40,7 +40,8 @@ The fresh-chat rule still applies if this chat wrote the text being checked.
 2. For each (at most 5 per run; the rest stay queued), run Step 0.5 with its
    `articleId` (each article may resolve a different brand's fact-checker), then Steps 1–5 with
    `mode: "requested"` if it has `checkRequestedAt`, else `"scheduled"`. Never skip the
-   evidence rules to go faster.
+   evidence rules to go faster. You don't have the member's own account here: follow the "Without it" column in
+   `references/passes.md`, name those paragraphs in the summary, and leave every "Member's account:" finding open.
 3. Unattended (scheduled task): **ask no questions**. If an article can't be checked
    (missing, forbidden, repeated `bad_evidence`), note it and continue.
 4. Finish with one line per article: title, verdict, blocker/major counts.

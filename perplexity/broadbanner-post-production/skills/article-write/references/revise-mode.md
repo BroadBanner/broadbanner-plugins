@@ -44,6 +44,10 @@ When the user asks to "address the fact-check" (or a draft has an open check):
 2. Fix each one in the text, using the finding's evidence; never add a new fact without a
    source. If you disagree with a finding, leave the text and tell the user why; they can
    dismiss it with a note in the portal.
+   - **A finding that opens with "Member's account:"** (its `note` or `suggestion`) compares the piece with what
+     the member told the writer. Without that account in this chat, leave it open and say so: never guess, and
+     never cut the line.
+   - Never cut or weaken the member's own account only because it has no source.
 3. **The attached social copy is the researcher's.** `article get` returns `socialCopy` (the
    Substack / Bluesky / Threads blurbs), written from the original draft, so a corrected claim
    often survives there. With personalities on, the writer doesn't send `socialCopy`: the fix flags
@@ -53,7 +57,7 @@ When the user asks to "address the fact-check" (or a draft has an open check):
    (`socialCopy`), keeping every platform key and its shape (a string, or `{ text }`). Never
    tell the user to fix social copy in the editor when it can be done here. The article's
    **scripts** get the same pass afterwards from `refreshLinked` (step 8).
-4. Fix **every** open finding in **one** revision: one `article_save update` with
+4. Fix **every** open finding you can (step 2) in **one** revision: one `article_save update` with
    `resolves: [{ findingId, note }]` for every finding it fixes (they're marked fixed against
    the new revision in the same call). No separate resolve calls.
 5. **Series parts.** If the article is one part of a series and a fix changes a shared fact,
@@ -73,7 +77,8 @@ When the user asks to "address the editorial notes" (or the editor's notes, by r
 
 1. `check({ action: "list", target: "article", articleId, kind: "editorial", view: "open" })`: the
    newest editorial check's **open** notes (paragraph, lens, must/should/could,
-   articleQuote, suggestion). Do the musts first.
+   articleQuote, suggestion). Do the musts first. **A note that opens with "Member's account:"**, also a must:
+   without that account in this chat, leave it open and say so. Never guess.
 2. Revise the text (Revise mode). The suggestion is a direction, not a script: keep the
    voice. Never add a new fact to satisfy a note. Leave a "Flag for fact-check" note for
    the fact-check; don't change the fact here. If you disagree with a note, leave it and

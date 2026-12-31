@@ -172,7 +172,8 @@ Apply the server config as the binding constraints:
   from the draft's `episodeTitle` (derived in transcript-download), not a local
   `titleFormat`. For episodic-mode shows there is no S/E numbering.
 - **Quotes must be real** — every block/pull quote comes directly from the transcript.
-  Paraphrase-and-attribute if unclear; never invent.
+  Paraphrase-and-attribute if unclear; never invent. One exception: words the member gave you as their own
+  written account for this review. Quote them exactly, as theirs, never as something said on the show.
 - Book links (book-review format): publisher > independent bookstore > thrift; no large
   tech-company bookstores.
 
@@ -226,7 +227,7 @@ Before delivering, verify:
 - [ ] SEO title reflects the draft's episode title + date
 - [ ] Body meets the paragraph/sentence requirements for the loaded format and `articleLength`
 - [ ] Takeaway count (if applicable) is within `takeawayCountRange`
-- [ ] All quotes come directly from the transcript
+- [ ] All quotes come directly from the transcript (or word for word from the member's own written account, shown as that)
 - [ ] No fabricated timestamps, sources, or events
 - [ ] Lists are 2-5 items
 - [ ] Book links (if any) follow the linking policy

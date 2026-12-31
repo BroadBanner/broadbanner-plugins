@@ -30,6 +30,56 @@ file says *how to judge*.
 - `quotes[].foundInUncitedSource` → the words are real but the citation is wrong (minor
   unless it misattributes the speaker).
 
+### The member's own account
+
+**A member's statement** is what the member themself did, saw, heard, felt or said at the time,
+attributed to them, in the first or third person ("I read it aloud", "Rivera said they read it aloud").
+**A fact about the world that the member only tells us isn't one**, even after "Rivera said": a figure, a law,
+somebody's record, what happened elsewhere. It needs its own source, or it is flagged as uncited like any other.
+
+Tag a member's statement `attribution`. What you do depends on whether your brief holds the account:
+
+| In the piece | With the account | Without it (nightly queue, a new chat) |
+| --- | --- | --- |
+| No source, matches the account (its figures too) | No finding | No finding. Summary: "¶3, ¶5 rest on the member's own account, not compared" |
+| **The account doesn't contain it** (a feeling, a detail, a figure) | **Finding: major; blocker if central or a quote** | You can't see it: that is why the summary names the paragraphs |
+| Differs from the account | Finding, same severities | You can't see it |
+| A quote the piece presents as the member's own account; the pack says `not_found` | Expected: the server knows only stored text. Compare word for word: same words → no finding; other words → blocker | Expected: named in the summary, no finding. **Not in an episode review, and not when the pack has a `transcript`:** there it stays a finding. When the piece itself says that the words come from the member's **written** account, open it with "Member's account:" ("Filing it"): the member is asked, and nobody rewrites their words. A quote presented as said on the show never gets those words |
+| The same; the pack says `close` | As above | **Never excused:** a stored text has nearly these words. Compare with `sourceText` and file it (pass 6) |
+| Said on a show, in an episode or in an earlier article | Not the account: check it against the transcript or article | The same |
+| Somebody else's words, as the member remembers them | Must read as the member's memory ("as Rivera remembers it, …"). Presented as a verified quote → major | The same |
+| The record contradicts something checkable | Finding | Finding |
+| Accuses somebody else, nothing else supports it | Finding (pass 6) | Finding (pass 6) |
+| A fact about the world the member only tells us ("Rivera said 40% of these cases are thrown out") | Not a member's statement: checked and sourced like any claim; uncited → major | The same |
+
+**The limit:** for every other quote `not_found` stays a blocker.
+
+**Who "the member" is**; the first that applies decides:
+
+1. The person your brief names.
+2. **The piece's own "I"**, outside a quote by somebody else: that is its writer.
+3. In the third person: the person **the piece itself names as its writer**, or as the one whose own account
+   **this piece is built on**.
+4. `authorNames` (`article get`), when it holds exactly one name.
+
+None of these → a statement like any other person's. **An empty `authorNames` is the normal case** for a piece from
+`article-write` or `news-article`, and a script has no such field: empty never means "no member". **Somebody the
+piece only reports on or quotes is never the member**, also when it says "in her account".
+
+**Filing it.** A finding that only the account can settle (it differs, the account doesn't have it, or a quote from the
+member's written account that you had to file without seeing the account) opens with
+**"Member's account:"** in both its `note` and its `suggestion`: `note: "Member's account: ¶3 differs from it"`,
+`suggestion: "Member's account: compare ¶3 with it"`. Later checks see only the `suggestion`, and the writer knows by
+these words not to guess. Quote the piece's own words (`articleQuote`). **Never say what the account says**: that goes
+only to the host or the person in the chat. Any other finding, also somebody else's quote shown as verified, doesn't get
+these words: the writer can fix it.
+
+**A line the account lacks, and the member may have added it:** when `article` (action `revisions`) shows a revision by
+the member at any time since the account was saved, file nothing for that line yet. Return "¶3: not in your account, did
+you add it?".
+
+The "not compared" line isn't a finding and doesn't change the verdict.
+
 ## Pass 3 — Official record (known traps)
 
 - **Contracts (FPDS):** ceiling / potential value ≠ obligated (committed) ≠ outlays
@@ -87,7 +137,8 @@ counter-quote; an argument does need its strongest rebuttal acknowledged.
   or victims.
 - **Quotes:** `not_found` → blocker unless you find the quote in another source (then
   the citation is wrong: minor). `close` → major if the change alters meaning, minor if
-  it's a word swap; suggest the source's exact wording.
+  it's a word swap; suggest the source's exact wording. `not_found` on a quote presented as the
+  **member's own account** follows pass 2 ("The member's own account"); for every other quote it stays a blocker.
 - **Images:** an AI-generated image in the body with no disclosure line (major); a
   license/credit missing for a CC image (major); an AI image depicting real people or
   events (blocker).
