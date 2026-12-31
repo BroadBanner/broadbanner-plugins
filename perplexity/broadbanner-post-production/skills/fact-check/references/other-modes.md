@@ -15,7 +15,9 @@ re-check gets the whole pack again. `sinceLastCheck.note` says what changed, als
 paragraph with `changed: true` with each other place that says the same: a wrong number corrected in the
 teleprompter often still stands in a blurb.
 `listedSources[]` is the Sources list the reader sees on the card. `ref` names the entry of
-`sources[]` with that page's text; `ref: null` means nobody stored it, so open the page yourself. An
+`sources[]` with that page's text; `ref: null` means its text isn't on this card (never stored, or the story isn't
+attached), so open the page yourself. Whoever fixes the card stores the page and sends its address again. A library
+document has `ref: null` too: its text is in `references[]`. An
 entry of `sources[]` that no line points to isn't on the visible list: when the script relies on it, that is a
 finding (`context`, minor: "add <address> to the sources list"). A listed page about something else is one too.
 The pack's `references[]` holds the library documents the script cites (sections' text,
