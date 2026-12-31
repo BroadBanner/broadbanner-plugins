@@ -1,6 +1,6 @@
 ---
 name: post-production
-description: "Turn a finished Substack live draft into an editable article DRAFT in the member portal — from just two inputs. Use when the user says 'run post-production', 'process this show', 'write the review for this live', or provides a Substack draft URL plus a series name. Resolves the series, brand, roster, and editorial config LIVE via the BroadBanner MCP connector, then chains transcript download → correction → review generation → portal publish. The operator supplies ONLY the draft URL and series name; everything else is derived. Production+ add-on (post_production_distribution)."
+description: "Turn a finished Substack live draft into an editable article DRAFT in the member portal — from two inputs. Use when the user says 'run post-production', 'process this show', 'write the review for this live', or provides a Substack draft URL plus a series name. Resolves the series, brand, roster, and editorial config LIVE via the BroadBanner MCP connector, then chains transcript download → correction → review generation → portal publish. Everything else is derived; it asks for the date only when the draft shows none. Production+ add-on (post_production_distribution)."
 metadata:
   requiresTool: post_production_distribution
 ---
@@ -26,8 +26,10 @@ The operator provides **exactly two inputs**:
 | `draftUrl`   | Yes      | `https://sickofthis.substack.com/publish/post/192891809` | The Substack **draft** editor URL for the just-finished live |
 | `seriesName` | Yes      | `Palantalk`                                              | The human-readable series name, as the operator types it     |
 
-Do **not** ask for an episode number, date, guest list, review format, editorial voice,
-series id, or brand. Every one of those is resolved for you below. If the user offers
+Do **not** ask for an episode number, guest list, review format, editorial voice,
+series id, or brand. Every one of those is resolved for you below. The **date** comes from the draft; when
+the draft shows none, transcript-download asks one question that proposes it ("Was this live today,
+2026-12-30?"). If the user offers
 extra hints (e.g. a guest name), you may carry them as confirmation, but never *require*
 them — the roster and editorial config are authoritative.
 
@@ -126,8 +128,9 @@ draft's own post title** — not from any local config. No `~/Downloads`, no loc
 
 **Carry in:** `draftUrl`, resolved `{ seriesId, seriesTitle, brandId, showId }`.
 
-**Carries forward:** `transcriptId` (the D1 transcript), `episodeSlug`, `episodeTitle`,
-`episodeDate` (all derived from the post), raw line count.
+**Carries forward:** `transcriptId` (the D1 transcript), `episodeSlug` (**the one the save
+returned**; every later step uses it, never one made from the title again), `episodeTitle`,
+`episodeDate`, raw line count.
 
 ## Step 3 — Transcript Correction
 
@@ -193,6 +196,7 @@ Config:      format=<articleFormat>, voice=<editorialVoice>, label=<articleLabel
 Transcript:  stored in BroadBanner (<transcriptId>; raw <rawChars> / corrected
              <correctedChars> chars) — corrected against live roster
              (primary host <name>; hosts <…>; guests <…>)
+             (raw 0 → "Raw text: missing, so this episode has no times")
 Published:   DRAFT → <url>  (transcript downloadable from the draft page)
 Cover:       <article-publish's cover line; leave out if none>
 
@@ -214,14 +218,16 @@ later step depends on. Then:
 | ---------------------- | ---------------------------------------------------------------- |
 | Step 1 (section)       | `draftUrl` + browser logged into Substack                        |
 | Step 2 (download)      | `draftUrl` + browser logged into Substack                        |
-| Step 3 (correction)    | the stored raw transcript — `transcript({ action: "get", seriesId, episodeSlug, version: "raw" })` |
+| Step 3 (correction)    | the stored raw transcript — `transcript({ action: "get", seriesId, episodeDate, version: "raw" })` |
 | Step 4 (review)        | the stored corrected transcript — `transcript({ action: "get", …, version: "corrected" })` |
 | Step 5 (publish)       | the review markdown (in context) + `seriesId` / `showId` / `episodeSlug` |
 
 Because the transcript lives in D1, a resume works from **any** session or environment —
-local or remote — with nothing carried over on disk. If you don't know the `episodeSlug`,
-re-derive it from the draft's title (transcript-download Steps 1–2 and 4 only), then check
-`transcript` (action `get`) — if the raw text is already stored, skip the capture.
+local or remote — with nothing carried over on disk. Find it by series and date
+(`../../references/transcript-rows.md`, "Find a stored one"), **never by a slug made from the title**,
+and compare its `sourceUrl` with `draftUrl` before using it: another show that day is a different
+episode. Skip the capture only when it is this post's row and its raw text is stored
+(`rawChars` above 0). Then use that row's `episodeSlug` and `episodeDate`.
 
 ## Error handling
 

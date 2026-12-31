@@ -1,6 +1,6 @@
 ---
 name: transcript-download
-description: "Capture a Substack live/podcast transcript via browser automation and store it in BroadBanner (D1) with the connector's transcript action save tool, deriving the episode slug, title, and date FROM THE DRAFT ITSELF. Use when the user provides a Substack draft URL for post-production, says 'download the transcript', 'grab the .txt', or 'process this live'. Captures the .txt text IN-PAGE — no ~/Downloads, no local files — so it works in local and remote Cowork. Second step of the post-production chain (after section-select). Production+ add-on (post_production_distribution)."
+description: "Capture a Substack live/podcast transcript via browser automation and store it in BroadBanner (D1) with the connector's transcript action save tool, deriving the episode slug, title, and date FROM THE DRAFT ITSELF. Use when the user provides a Substack draft URL for post-production, says 'download the transcript', 'save the transcript of' a show, or 'process this live'. Captures the .txt text IN-PAGE — no ~/Downloads, no local files — so it works in local and remote Cowork. Second step of the post-production chain (after section-select). Production+ add-on (post_production_distribution)."
 metadata:
   requiresTool: post_production_distribution
 ---
@@ -45,9 +45,14 @@ https://app.broadbanner.com/pricing/membership. Nothing was captured." Don't cal
 | `draftUrl`                    | Yes      | `https://sickofthis.substack.com/publish/post/192891809` | The Substack draft editor URL for the just-finished live             |
 | Resolved series context       | Yes      | `{ seriesId, seriesTitle, brandId, showId }`             | From the orchestrator's Step 0 (`transcript` (action `roster`)). Used only for staging path + reporting; NOT for slug/title/date. |
 
-**Do not ask for an episode number, short title, season/book number, or date.** They are
-derived from the draft in Step 4. If invoked standalone with only a URL and series name,
+**Do not ask for an episode number, short title, or season/book number**, and ask about the
+date only when the page shows none (Step 2). They are derived from the draft in Step 4. If invoked standalone with only a URL and series name,
 run the orchestrator's Step 0 resolution first (or accept the passed-in resolved context).
+
+**On its own:** this skill needs nothing after it. "Save the transcript of <show> <date>" stores the
+raw, timed text and stops. First look for a stored row (`../../references/transcript-rows.md`, "Find a
+stored one"). It has raw text: say so and stop, nothing to capture. It has only the corrected text:
+"Fill in a missing raw text" there.
 
 ## Which browser: the one signed in to the draft's publication
 
@@ -79,7 +84,10 @@ Before touching the transcript panel, `read_page` the editor and capture:
   `Palantalk | E12 - Surveillance Capitalism and You`).
 - The post's **date** — read the scheduled/publish date shown in the editor (the
   publish-settings or the "Scheduled for …" / "Published on …" label). If the editor shows
-  no date (unscheduled draft), fall back to **today's date**.
+  no date (unscheduled draft), ask **one** question that proposes it: "Was this live today,
+  <YYYY-MM-DD>?" Go on capturing meanwhile, and save once it is answered. In an unattended run, use
+  today's date and say in the report that it was assumed.
+- The **recording's length**, only if the page shows it (the player's total time).
 
 Hold both — Step 4 derives the episode identity from them.
 
@@ -175,7 +183,8 @@ From the captured post title and date, derive:
      the slug is just the kebab-cased short title (e.g. `surveillance-capitalism-and-you`).
   This mirrors the old episodic-mode slugging — but sourced from the post, not a config
   `seasonBookMode`.
-- **`episodeDate`** — the date captured in Step 2, normalized to `YYYY-MM-DD`.
+- **`episodeDate`** — the date captured in Step 2, as `YYYY-MM-DD`. Always send it: with the
+  series, it is how other tools find this episode. (Filling a stored row: the row's own date.)
 
 > The draft is authoritative. Do **not** reconstruct the slug from a series prefix or a
 > local naming template. If the title is empty or unparseable, ask the operator for a
@@ -192,10 +201,12 @@ transcript({ action: "save", seriesId:     "<seriesId>",          // from Step 0
   showId:       "<showId>",            // if resolved; omit otherwise
   episodeTitle: "<episodeTitle>",
   episodeDate:  "<episodeDate>",
-  sourceUrl:    "<draftUrl>",
+  sourceUrl:    "<draftUrl>",          // always: it tells this post from another show that day
+  rawClock:     "substack",            // the times count from Substack's recording
+  rawClockMs:   <length>,              // only if the page showed it, in milliseconds; never the last line's time
   rawText:      "<chunk 1>"            // first call: no append → replaces
 })
-transcript({ action: "save", seriesId, episodeSlug, rawText: "<chunk 2>", append: true })
+transcript({ action: "save", seriesId, episodeSlug: "<the slug the first save returned>", sourceUrl: "<draftUrl>", rawText: "<chunk 2>", append: true })
 …                                      // one call per remaining chunk
 ```
 
@@ -204,7 +215,12 @@ transcript({ action: "save", seriesId, episodeSlug, rawText: "<chunk 2>", append
   each slice unmodified.
 - **Verify:** the last result's `transcript.rawChars` must equal the captured `chars`
   from Step 3c. If it doesn't, re-send from the first chunk (without `append`).
-- Keep the returned `transcript.id` as **`transcriptId`**.
+- Keep the returned `transcript.id` as **`transcriptId`** and `transcript.episodeSlug` as
+  **`episodeSlug`** for every later step.
+- A **409** saved nothing: follow `../../references/transcript-rows.md`, "A save that is refused".
+  Send no further chunk; start again from the first one. `sourceUrl` goes with **every** chunk: without
+  it a later chunk can end up in another show's text.
+- The text has no times at all: save it anyway and say so in the report. Never add times yourself.
 - A `403 you don't host this series` means the resolved series isn't one this creator
   hosts — stop and re-check Step 0 rather than retrying.
 
@@ -217,7 +233,9 @@ on that file existing.
 Report:
 
 - The `transcriptId` and that the raw transcript is stored (`rawChars` characters)
-- The derived `episodeSlug`, `episodeTitle`, and `episodeDate`
+- The stored `episodeSlug`, `episodeTitle`, and `episodeDate` (and whether the date was assumed)
+- "Times from the Substack recording", or that the text has no times
+- Anything the save said it `replaced`
 - Line count of the captured text
 
 Then: "Transcript stored. Next: transcript-correction (against the live roster)."
@@ -236,6 +254,7 @@ line count (and the raw text itself, already in context).
   the transcript text or upload the `.txt` into the conversation — store it with
   `transcript` (action `save`) the same way. Never look for the file in `~/Downloads`.
 - **`transcript` (action `save`) fails:** transient/5xx → retry the same chunk up to 3× with backoff;
+  `409` → another episode or another row is in the way: `../../references/transcript-rows.md`;
   `413` → the transcript exceeds the ~900 KB cap (report it); `403` → the creator doesn't
   host the resolved series (re-check Step 0).
 - **Wrong page / login required:** stop immediately, explain, and ask the user to log in

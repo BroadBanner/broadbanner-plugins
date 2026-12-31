@@ -30,7 +30,7 @@ https://app.broadbanner.com/pricing/membership. Nothing was published." Don't ca
 | -------------- | -------- | --------------------------------------------------- | ------------------------------------------------------------- |
 | Review markdown| Yes      | (in context) or `reviewPath`                        | The markdown produced by episode-review                       |
 | `transcriptId` | Rec.     | `3f2c…`                                             | The D1 transcript — linked to the article in Step 3b so it's downloadable from the portal |
-| `episodeSlug`  | Rec.     | `e12-surveillance-capitalism-and-you`               | With `seriesId`, identifies the transcript if `transcriptId` is missing |
+| `episodeSlug`  | Rec.     | `e12-surveillance-capitalism-and-you`               | The slug the transcript's save returned. With `seriesId`, identifies the transcript |
 | `seriesId`     | Yes      | `babm-palan`                                        | From the orchestrator's Step 0 resolution                     |
 | `showId`       | Rec.     | `show-abc-123`                                      | Ties the review to the specific show instance. Omit if series-level only |
 | `episodeTitle` | Rec.     | `Palantalk | E12 - Surveillance Capitalism and You` | Source of the review `title`                                  |
@@ -116,6 +116,10 @@ So the member can download the transcript from the article page, link it:
 ```
 transcript({ action: "save", seriesId: "<seriesId>", episodeSlug: "<episodeSlug>", articleId: "<id from article_save>" })
 ```
+
+`episodeSlug` is the one the transcript was **saved** under (`transcript.episodeSlug`), never one made
+from the title here: another show that day may hold that slug. If you don't have it, read it with
+`transcript({ action: "get", transcriptId })`.
 
 Only `articleId` is sent — the stored raw/corrected text is untouched. Skip this step if
 the chain stored no transcript (e.g. publishing a hand-written review). A failure here is

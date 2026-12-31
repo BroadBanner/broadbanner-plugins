@@ -55,7 +55,7 @@ step in this plugin).
 If the user just ran transcript-correction, carry these forward. If the corrected text
 isn't in context (a resumed run or new session), read it back with
 `transcript({ action: "get", transcriptId, version: "corrected" })` — or by `seriesId` +
-`episodeSlug` — following `nextOffset` until it's null. Never depend on a local
+`episodeDate` (`../../references/transcript-rows.md`: check that it is this episode) — following `nextOffset` until it's null. Never depend on a local
 transcript file.
 
 ## Step-by-step workflow

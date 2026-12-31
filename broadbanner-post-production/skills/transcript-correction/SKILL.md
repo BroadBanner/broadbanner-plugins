@@ -79,6 +79,18 @@ entitled (there's no local fallback roster). If it says the show or series wasn'
 member doesn't host it: stop with "You don't host this show, so I can't read its roster." If it returns an empty roster (no hosts/guests
 recorded), fall back to dictionary-only correction and flag it in the report.
 
+### Phase 0b: Check that the raw text is stored (before anything is corrected)
+
+Look at `rawChars` for this `transcriptId`. Above 0: go on. **0 means the episode has no times**, and a
+quote can't be checked against what Substack wrote. Save it now, before Phase 1:
+
+- You have the **untouched** Substack text (the input of Phase 1, exactly as downloaded): save it with
+  `transcript` (action `save`), `rawText` in chunks of 30,000 characters, `rawClock: "substack"`, `sourceUrl`,
+  and the row's own `episodeSlug` and `episodeDate`. Go on only when `rawChars` equals its length.
+- You have only a text that somebody already edited (names fixed, filler removed), or none: don't save
+  it as raw. Say "The raw transcript isn't stored, so this episode has no times. Run transcript-download on
+  its post first.", and stop.
+
 ### Phase 1: Deterministic corrections (script) — roster-merged
 
 This phase is instant and costs nothing. Run it first, always.
@@ -193,16 +205,17 @@ Date: [episodeDate]
 commentary; don't fix natural-speech grammar; don't remove profanity (intentional in
 these shows); don't over-polish.
 
-4. **Store the corrected transcript in D1** with `transcript` (action `save`), same key as the raw:
+4. **Store the corrected transcript in D1** with `transcript` (action `save`), under the slug the raw
+   save returned (`transcript.episodeSlug`), never one made from the title again:
 
    ```
-   transcript({ action: "save", seriesId, episodeSlug, correctedText: "<part 1>" })          // replaces
-   transcript({ action: "save", seriesId, episodeSlug, correctedText: "<part 2>", append: true })
+   transcript({ action: "save", seriesId, episodeSlug, sourceUrl, correctedText: "<part 1>" })          // replaces
+   transcript({ action: "save", seriesId, episodeSlug, sourceUrl, correctedText: "<part 2>", append: true })
    …
    ```
 
    Send it in parts of ≤ 30,000 characters (split on a line break), in order; `append`
-   concatenates exactly, so make sure each part ends with its trailing newline. **Verify**
+   concatenates exactly (`sourceUrl` goes with every part, so none lands in another show's text), so make sure each part ends with its trailing newline. **Verify**
    the last result's `transcript.correctedChars` equals the corrected text's length; if
    not, re-send from part 1 without `append`. The raw text stays stored alongside — never
    overwrite `rawText` here. Scratch files can be deleted.
@@ -238,7 +251,8 @@ version is kept alongside):
 
 Report:
 
-- The `transcriptId` and the stored `correctedChars`
+- The `transcriptId`, the stored `rawChars` and `correctedChars`, and any `warning` or `replaced` the
+  save answered with
 - Roster used (primary host, hosts, guests) and how many speaker labels were resolved
 - A summary of what changed (roster normalizations, filler removals, flagged unclear
   sections)
@@ -260,7 +274,7 @@ roster/speaker names, flagged sections.
 - **Dictionary file missing:** the script errors clearly. The base dictionary lives at
   `references/corrections-dictionary.json` relative to this skill.
 - **`transcript` (action `save`) fails:** transient/5xx → retry that part up to 3×; `413` → over the
-  ~900 KB cap (report); `403` → the creator doesn't host the series. The corrected text is
+  ~900 KB cap (report); `409` → `../../references/transcript-rows.md`; `403` → the creator doesn't host the series. The corrected text is
   still in context, so episode-review can proceed — but report that it isn't stored.
 
 ## Efficiency notes
