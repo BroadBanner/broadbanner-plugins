@@ -40,5 +40,9 @@ held posts. Then they come back in `posts` / `clips` like any other.
 
 When a brand has a managed account, its queue is drained by the `account` run only: a personal
 `brand: <brand>` run leaves out anything the brand account also holds (one drain, so nothing is posted
-twice). If the list returns `uncheckedOmitted: N`, say "N item(s) skipped this run (couldn't check the
-brand account's copy); they'll be tried again next run." That isn't an error.
+twice).
+
+## `uncheckedOmitted` (every run)
+
+If the list returns `uncheckedOmitted: N`, say "N item(s) skipped this run because they couldn't be checked;
+they'll be tried again next run." That isn't an error.

@@ -53,7 +53,8 @@ open a browser.
 Call `post_queue({ action: "pending", channel: "restream", limit: 3 })` (add `brand` only when the
 user or the task named one). It returns
 `{ clips: [{ id, clipId, projectId, title, caption, hashtags, eventTitle, podId, clipCreatedAt, created_at }], more }`,
-oldest first.
+oldest first. `uncheckedOmitted: N` means N more couldn't be checked this time and come back next run: add
+"; N couldn't be checked" to the report line, also when nothing is waiting.
 
 - **Empty** → report `restream-publish-clip: nothing to publish` and exit. This
   is the common case. Open no browser.
