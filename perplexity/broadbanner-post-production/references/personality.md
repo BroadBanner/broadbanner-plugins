@@ -318,12 +318,16 @@ personality's own inbox.** Never learn for another one, even when its inbox is i
    most 30 items, and every item at most 20 finding ids**: one-offs go together in skip items
    of up to 20 ids each, and if you still have more than 30 items, send the rest in a second call:
    - **Reinforce** (`{ findingIds, lessonId }`) when an existing lesson already covers
-     it, even if worded differently. Never create a near-duplicate.
+     it, even if worded differently, **and fits every finding**: a `member` lesson fits any,
+     a `series:` lesson only findings of that series, a `brand:` lesson only that brand's.
+     Never create a near-duplicate. The same rule for **another** series is not a duplicate:
+     send it as a new lesson, and don't skip a finding for that reason.
    - **New** (`{ findingIds, text }`) when the same kind of mistake could happen again.
      Write one imperative rule of 300 characters or fewer, about the **craft** and not this
      piece's facts. Write "Name which figure you report: obligated vs ceiling vs paid", not
-     "The Palantir contract was $480M obligated". Findings from two pieces that share a
-     lesson go in one item; that alone makes it active.
+     "The Palantir contract was $480M obligated". Findings from two pieces **of one
+     series** that share a lesson go in one item; that alone makes it active. Findings of
+     several series: one item per series, and one for those without a series.
      - **The editor and the fact-checker** write what they should **not** flag next time, from the dismissal's
        `resolutionNote`: "A first-person aside in an opinion column is voice, not a clarity
        fault", "A figure rounded the way the source rounds it is not a number error". Learn
@@ -332,12 +336,16 @@ personality's own inbox.** Never learn for another one, even when its inbox is i
        not a false alarm: **skip** it with that reason.
    - **Skip** (`{ findingIds, skip: true, reason }`) for a one-off: a typo, a fact
      that only existed in one piece, or a fix made to keep the peace.
-   - `scope`: leave it out (the piece's series) unless the rule is about the craft
-     everywhere (`"member"`) or the whole brand (`"brand"`). Every lesson is this
+   - `scope`: leave it out (the findings' series) unless the rule is the whole brand's
+     (`"brand"`, when all findings share it) or truly holds for everything they write
+     (`"member"`). Every lesson is this
      member's alone, whatever the scope. Use `"community"` only when the member said in
      this chat to offer it to the community, and only if `list_personas` shows that
      personality's `communityContribute` on.
    - `confirmed: true` **only** when the user said in this chat to keep the rule.
+   - **Refused for scope.** `learn` then saves nothing and names every item that doesn't
+     fit. Fix those as it says and send the batch once more. Refused again → send it
+     without them: they stay in the inbox, and the report says how many.
    - **The lesson limit.** If `learn` answers "too many <you> lessons (limit 200)", send the
      same findings again with only **reinforce** items (an existing lesson that fits) and
      **skip** items with `reason: "lesson limit"`, no `text`. Report "<Name> is at the
