@@ -15,6 +15,10 @@ behind. No `refreshLinked` means nothing is linked or everything is in step, so 
 `article get` returns the same block, so a nightly run can find work the member left after editing in
 the WebApp.
 
+**Told to skip it?** A nightly run can do this pass once, at the end of the night. When the brief you run
+under says to skip the refresh step, skip it and return the ids of the articles that came back with
+`refreshLinked`.
+
 ## The pass
 
 `refreshLinked` lists `scripts[]` (each with `state` and `label`), `socialCopyStale` and a `summary`.
@@ -28,6 +32,9 @@ the WebApp.
    - Nothing it says is affected: `news_manage_content { itemId, action: "edit", edits: {
      acknowledgeArticleChange: true } }`.
    - Either way it stays **pending**: the member approves it. Never pass `approve: true`.
+   - The edit is refused with `not_author`: another personality wrote that script. If nothing in it is affected, mark
+     it reviewed as above (that is always allowed). Else leave it and report "script <title> is
+     another personality's, not updated".
 2. **The article's own blurbs** (`socialCopyStale` set). `article get`, then fix the affected wording
    with `article_save { action: "update", id, socialCopy, revisionNote }`. Send the **full** object and keep each
    platform's shape. If nothing is affected, send `article_save { action: "update", id, acknowledgeSocialCopy: true }`.
@@ -39,7 +46,9 @@ the WebApp.
 Who writes: when personalities are on, the researcher writes the blurbs and the scripts, including the
 article's own blurbs. In a chat where only the writer is loaded, load the researcher for the whole refresh pass
 with `team_session { personalities: ["bucky"] }` and pass `actingPersona: "bucky"` on the blurb and
-script writes. The writer rewrites blurbs only when the member asks for that. Without personalities, do the pass in
+script writes, also when you only mark them reviewed. The researcher may rewrite any article's
+blurbs. The writer doesn't change an article's blurbs: when the member asks the writer, the writer hands the change
+to the researcher. The writer still revises the scripts the writer drafted. Without personalities, do the pass in
 the skill's own voice.
 
 ## Report
