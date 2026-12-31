@@ -199,6 +199,9 @@ click Post against an unrendered upload.
 - **On failure** (post never confirmed, *after* the anti-duplicate profile re-check): call
   `post_queue({ action: "mark", channel: "substack", trackerId: "<id>", status: "failed", error: "<short reason>" })`
   so it isn't retried forever.
+- **The mark itself fails** (error or "busy"): wait a few seconds and send the same mark once more. If it still
+  fails, say so in the report with the note's id and "check your Substack profile before the next run".
+  Never post the note again because of it.
 
 Then proceed to the next post. The browser stays selected across iterations.
 
@@ -234,6 +237,8 @@ Released N Substack post(s):
 {M remaining — will release on the next scheduled run}   (only if capped)
 {N older posts are held for <Brand> …}                    (account runs with `held`; see the reference)
 {N item(s) skipped this run …}                            (only with `uncheckedOmitted`)
+Some older queued posts weren't checked this run; they stay in your Queue.   (only with `collapseTruncated: true`)
+{POST_ID} went out, but it couldn't be recorded: check your Substack profile before the next run.   (only when the mark failed twice)
 ```
 
 Worker KV is the system of record; no local files are written. Bluesky and Threads for

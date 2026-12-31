@@ -227,6 +227,9 @@ Never click Post against an unrendered upload.
 - **On failure** (after the anti-duplicate profile re-check): call
   `post_queue({ action: "mark", channel: "substack_clips", trackerId: "<id>", status: "failed", error: "<short reason>" })` so it isn't
   retried forever.
+- **The mark itself fails** (error or "busy"): wait a few seconds and send the same mark once more. If it still
+  fails, say so in the report with the clip's id and "check your Substack profile before the next run".
+  Never post the clip again because of it.
 
 Then proceed to the next clip. The browser stays selected across iterations.
 
@@ -264,6 +267,7 @@ Released N Substack clip(s):
 {N clip(s) skipped this run …}                            (only with `uncheckedOmitted`)
 {N duplicate copies held back: each posts once; the extra copy is skipped once the first posts}   (only with `duplicates`)
 Some older queued videos weren't checked this run; they stay in your Queue.   (only with `collapseTruncated: true`)
+{CLIP_ID} went out, but it couldn't be recorded: check your Substack profile before the next run.   (only when the mark failed twice)
 ```
 
 Worker KV is the system of record; no local files are written. Bluesky and Threads for
