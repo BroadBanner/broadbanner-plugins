@@ -24,7 +24,8 @@ finding (`context`, minor: "add <address> to the sources list"). A listed page a
 The pack's `references[]` holds the library documents the script cites (sections' text,
 citation, page link): check every rule the script states against that text, and run
 `reference_verify_quote` with `articleId: contentId, articleKind: "news_content"` on every
-quoted rule (same severities as an article). Report before the creator approves the script.
+quoted rule (same severities as an article). "Rules, orders and laws" in `references/passes.md` holds for the script
+and for each of its blurbs; a blurb gets a finding of its own. Report before the creator approves the script.
 
 ## Ad-hoc claims (no save target)
 
@@ -36,7 +37,8 @@ URL) that are not a portal article or a news script:
 2. Run passes 2–6 on each claim. There is no evidence pack: find sources with
    `news_search_stories` / `news_get_story`, `news_primary_search` /
    `news_primary_capture`, `article_media data_series`, `search_archive`, and web search. Every hard
-   rule of evidence applies; quote what you rely on verbatim, with its URL or story id.
+   rule of evidence applies; quote what you rely on verbatim, with its URL or story id. A claim about a rule, order or
+   law follows "Rules, orders and laws" in `references/passes.md`.
 3. **Save nothing.** There is no `check` (action `save`, target `article`) and no portal panel. Do not create
    an article to hold the check.
 4. Report as in Step 6 with the verdict line "unsaved, ad-hoc" and a per-claim result:

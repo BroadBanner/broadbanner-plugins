@@ -18,7 +18,7 @@ file says *how to judge*.
 | Verdict | Means | Typical severity |
 | --- | --- | --- |
 | supported | The cited ¶ says it, with the same certainty and scope | — |
-| partial | Overstated, a qualifier dropped ("up to", "alleged", "about"), wrong tense ("will" vs "proposed to"), a range made a point | major (minor if meaning barely changes) |
+| partial | Overstated, a qualifier dropped ("up to", "alleged", "about"), wrong tense ("will" vs "proposed to"), a range made a point | major (minor if meaning barely changes). A dropped condition of a rule: "Rules, orders and laws" below decides |
 | unsupported | The cited ¶ doesn't say it (the fact may be true elsewhere) | blocker if central, else major |
 | contradicted | A source in the pack says otherwise | blocker |
 | uncited | A factual claim with no citation and no link | major (blocker if central or about a named person) |
@@ -29,6 +29,35 @@ file says *how to judge*.
 - A claim cited to **one outlet** that others in the pack contradict or omit: say so.
 - `quotes[].foundInUncitedSource` → the words are real but the citation is wrong (minor
   unless it misattributes the speaker).
+- "**Told CNN**" doesn't become "after CNN's report". Who said it, to whom, and which came first are three claims.
+- **An adjective stays on what the source attached it to.** A "voluntary" monthly service isn't a "voluntary" program.
+
+### Rules, orders and laws
+
+For each statement of what a rule, order, law, policy or ruling requires, allows, bans or exempts:
+
+1. **Find the operative sentence** in the document itself and quote it as the evidence: `{ storyId, paragraph, quote }`
+   for a captured document, `{ url, quote }` with the section's page link for a library section. Not in the pack: look
+   in the library (`reference_search`, `reference_get`), capture it (`news_primary_capture`), or read it on the
+   official site and cite `{ url, quote }`; without the news tools, the last one. Only when all of these fail:
+   - The piece says who describes the rule, and is true to that description, conditions included: `supported`, as an
+     attribution. No finding. Say in the summary that the rule's own text wasn't seen.
+   - The piece states it as plain fact: `partial`, **major**. The fix is to say who describes it.
+   - What a **bill** does still needs its text package (hard rules in `SKILL.md`), also when it is attributed.
+2. **List its conditions:** only if, unless, except, provided that, until; who it covers; from when; who decides. A
+   quote with the condition cut off by "…" has dropped it. When the rule was amended, the newest text counts. When two
+   documents disagree (an order and its guidance), quote both: the piece must say which one it describes.
+3. **Compare every restatement** with that list: headline, dek, headings, body, key points, script, each blurb. A
+   source story may itself have dropped the condition: the document wins.
+4. **Judge the short form by its truth, not its length.** Fine: "some members may…", "may, with conditions", a headline
+   without the start date when nobody is misled, a line that only names the rule, its vote or its date. A finding: the
+   sentence is now untrue for somebody the rule covers, or somebody it doesn't cover would think it does. That is
+   `partial` and **major**, never minor. **Blocker** only when a reader acting on it could break the rule or lose a
+   right. For a dropped condition this decides the severity, over the general line in Step 3 of `SKILL.md`.
+5. **One finding for all places in the text** (an article's headline, dek, headings and body; a script's headline,
+   lines, outline and key points). Its `suggestion` lists every place that needs the fix, each with its paragraph number
+   and its present words. Not only in the note: a later check sees the suggestion, not the note. **Each blurb gets a
+   finding of its own**, for articles and scripts alike: it is fixed and held on its own.
 
 ### The member's own account
 
@@ -119,6 +148,8 @@ Write each as a `fairness` or `context` finding with evidence:
   wrongdoing without their response, or without "did not respond to a request for comment"
   (which itself must be sourced). Major; blocker if the accusation is serious and
   unsourced.
+- **"Hasn't answered"**: when the piece says an institution hasn't answered a question, it also carries the defense that
+  institution did state. Left out → same severities.
 - **Missing context**: base rates, prior administrations doing the same, the time window
   chosen (cherry-picked start/end dates). Minor to major.
 - **Intent-attributing language**: "in a bid to", "secretly", "admitted", "slammed",
@@ -131,6 +162,8 @@ counter-quote; an argument does need its strongest rebuttal acknowledged.
 
 - **Defamation risk:** an allegation about a named person stated as fact ("X committed
   fraud") rather than attributed ("prosecutors allege X…"). Blocker.
+- **A label on a person** ("extremist", "propagandist") rests on their own words or acts, shown beside it, and reads as
+  opinion. Major; blocker when it is stated as fact and nothing supports it.
 - **Private individuals:** naming non-public people (small donors, bystanders, minors,
   victims) without clear newsworthiness. Federal law (52 U.S.C. §30111(a)(4)) bars using
   FEC contributor names for soliciting or commercial purposes. Major; blocker for minors
@@ -167,3 +200,5 @@ story, have got it wrong too?**
 - Previously **dismissed** findings in `check list` show what this creator
   considers a false positive. Do not re-file the same kind of finding without new
   evidence.
+- A finding whose **risk the member accepted**, in an article or a script: don't file the same one again without new
+  evidence or changed words in that place. Name it in the summary.

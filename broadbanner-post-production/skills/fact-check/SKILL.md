@@ -121,6 +121,13 @@ Call `check({ action: "pack", target: "article", articleId })`. On a **re-check*
 it returns only the paragraphs changed since then, with their sources, quotes and figures;
 `pack.delta` lists what changed, and every open finding is still there (`pack.delta` null =
 first check, full pack). Pass `delta: false` only when a change needs surrounding context.
+**Always pass it when a changed paragraph, headline or dek states a rule, order or law**, or when an earlier fact
+finding about a rule was closed since the last check (`check` action `list`, `view: "all"`), also when the run's
+instructions say `delta: true`. The same rule may stand unchanged elsewhere in the piece, and the finding about it may
+already be closed. Compare every restatement ("Rules, orders and laws" in `references/passes.md`); one that is still
+wrong is a new finding, unless an open one already names it, or the member accepted its risk or dismissed it (`list`
+shows the status and the note): then leave it, and name it in the summary. New evidence, or changed words in that
+place, makes it a new finding. For the rest of the piece the changed paragraphs are enough. (Articles only: a script's pack is always whole.)
 **Multi-part series:** pass `articleIds` (2–5 parts) to get `{ packs[] }`. Read every part
 first, then save one check per article, putting a cross-part problem on each part it
 affects. If a pack returns `orderWarning` (editorial
@@ -180,7 +187,8 @@ Work paragraph by paragraph. Detailed criteria, severities and known traps are i
 2. **Support.** For each claim, read the cited ¶. Verdict: supported · partial
    (overstated, missing qualifier, wrong tense) · unsupported (the cite doesn't say it) ·
    contradicted · uncited. A claim attributed to an opinion source must be attributed as
-   opinion in the text. What the member themself did, saw or felt has rules of its own: "The member's own
+   opinion in the text. **A statement of a rule, order or law** is compared with the rule's own sentence and every
+   condition in it: "Rules, orders and laws" in `references/passes.md`. What the member themself did, saw or felt has rules of its own: "The member's own
    account" in `references/passes.md`.
 3. **Official record.** Re-derive key figures and document claims from the publisher, not
    the coverage: `article_media data_series` (bls, census, fec, fpds, worldbank, owid) and
@@ -209,7 +217,8 @@ tools where available, and cite URLs in `evidence.url`.
 
 ## Step 3 — Write the findings
 
-One finding per distinct problem (merge repeats of the same mistake). Each:
+One finding per distinct problem (merge repeats of the same mistake; a rule's condition dropped in several places:
+`references/passes.md`, "Rules, orders and laws", step 5). Each:
 
 ```json
 { "category": "claim|quote|number|freshness|fairness|context|legal|style|structure",
@@ -223,7 +232,8 @@ One finding per distinct problem (merge repeats of the same mistake). Each:
 Evidence forms: `{ storyId, paragraph, quote }` · `{ transcriptId, quote }` ·
 `{ url, quote? }` · `{ dataSource, note }` · `{ articleQuote, note }` (for findings about
 the piece's own wording). For an uncited claim, quote the piece (`articleQuote`) and say
-in `note` what you searched.
+in `note` what you searched. A section of a library document has no `storyId`: cite it as `{ url, quote }` with the
+section's page `link`.
 
 Severity: **blocker** = a wrong or unsupported fact, a misquote, or legal risk ·
 **major** = overstatement, missing response, stale or opinion-only support · **minor** =
@@ -262,6 +272,9 @@ finding reverses its rating, and re-checks of the same piece never stack.
 For each `previousFindings` item: if this revision fixed it, add
 `{ findingId, note }` to `resolves`. If it still applies, leave it (it stays open and
 counts toward the verdict). **Do not re-file** an open finding that still applies.
+
+**A finding whose `suggestion` names several places** is fixed only when every one of them is. Some fixed, some not:
+leave it open and say in the summary which are left.
 
 **A finding whose `suggestion` or note opens with "Member's account:"** rests on what the member told the writer.
 Without that account, never resolve it, also when the words are gone from the piece: leave it open and name it in the

@@ -48,6 +48,10 @@ When the user asks to "address the fact-check" (or a draft has an open check):
      the member told the writer. Without that account in this chat, leave it open and say so: never guess, and
      never cut the line.
    - Never cut or weaken the member's own account only because it has no source.
+   - **Keep a rule's conditions.** When you state a rule, order or law, keep every condition (only if, unless, except, who,
+     from when), also in the headline, scripts and blurbs. No room for the condition: say that there are conditions.
+     When you fix a rule in one place, fix it everywhere the piece states it. Mark a finding that names several places fixed
+     only when every one of them is.
 3. **The attached social copy is the researcher's.** `article get` returns `socialCopy` (the
    Substack / Bluesky / Threads blurbs), written from the original draft, so a corrected claim
    often survives there. With personalities on, the writer doesn't send `socialCopy`: the fix flags

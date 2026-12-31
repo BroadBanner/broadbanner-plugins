@@ -23,6 +23,8 @@ personalities, write them in the skill's own voice.
    - `point`: one line saying what this set argues (≤200 characters).
    - Text per platform follows the same rules as set 1 (platform length, voice, no
      clickbait). The Substack text is the note that goes with a quote-share of the passage.
+   - **Keep a rule's conditions.** When you state a rule, order or law, keep every condition (only if, unless, except, who,
+     from when), also in the headline, scripts and blurbs. No room for the condition: say that there are conditions.
    - Omit `setNo` to take the next free set; pass it only to rewrite an existing set.
 4. Read the answer:
    - `ok:false` with `quote_not_found` → the quote isn't in the article word for word: copy it

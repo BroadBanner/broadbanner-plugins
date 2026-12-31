@@ -7,6 +7,7 @@ when the piece is read aloud in under 90 seconds or seen in a feed for two.
 
 - **Point in the first two sentences.** A viewer who leaves at 10 seconds should know what happened and
   why it matters. A wind-up opening is a **must** when the point never arrives, else a **should**.
+- **Each script stands alone.** It makes sense to somebody who hasn't read the article or heard the other scripts.
 - **Written for the ear.** One idea per sentence; numbers said the way a host says them ("about one point
   two billion", with the context); no parentheses, no "the former/the latter", no stacked clauses.
 - **Attribution out loud.** "according to the Pentagon's notice", not a bare claim. A missing attribution
