@@ -11,7 +11,8 @@ never reads or posts something the article no longer says.
 
 Right after any save that changed the article's text: `article_save update`, an `article_save create_sourced` revise
 (`articleId`), or a check-fix revision. The save result carries `refreshLinked` when something is
-behind. No `refreshLinked` means nothing is linked or everything is in step, so skip this.
+behind. No `refreshLinked` means nothing is linked or everything is in step, so skip this, unless there are open
+editorial notes on the article's own blurbs (`blurbsMove` in `check list`): then do step 2 for those.
 `article get` returns the same block, so a nightly run can find work the member left after editing in
 the WebApp.
 
@@ -39,6 +40,12 @@ under says to skip the refresh step, skip it and return the ids of the articles 
    with `article_save { action: "update", id, socialCopy, revisionNote }`. Send the **full** object and keep each
    platform's shape. If nothing is affected, send `article_save { action: "update", id, acknowledgeSocialCopy: true }`.
    This is allowed for a sourced article: only its body must go through `article_save create_sourced`.
+   **Open editorial notes on these blurbs**: `check({ action: "list", target: "article", articleId, kind: "editorial", view: "open" })`,
+   the ones with `evidence.platform`. Fix each in the same save and close it there: `resolves: [{ findingId, note }]` beside
+   `socialCopy`. The server takes a note as fixed only after **that platform's** blurb changed; what comes back in
+   `refused[]` stays open: change that blurb, or leave the note for the member. Never dismiss a note to get past it. A
+   note on a platform that already went out stays open too, and so does one that opens with "Member's account:" when you
+   don't have that account.
 3. **Scripts with `state: posted_before_change`** already went out. Don't edit them. Name each one in
    your report ("went out before revision 4") and offer a correction post. Draft one only if the
    member asks, and never post it yourself.

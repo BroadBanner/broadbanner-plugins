@@ -83,8 +83,11 @@ When the user asks to "address the editorial notes" (or the editor's notes, by r
    voice. Never add a new fact to satisfy a note. Leave a "Flag for fact-check" note for
    the fact-check; don't change the fact here. If you disagree with a note, leave it and
    say why (the user can dismiss it in the portal).
-3. Check the social copy as above if a fix changes the framing or headline, then run the
-   `refreshLinked` pass from the save result (`../../references/linked-content.md`).
+   **A note with `evidence.platform` is on the article's own blurbs**, not its text. With personalities on it is the
+   researcher's: leave it out of your `resolves` (the server hands it back in `refused[]`, still open).
+3. Check the social copy as above if a fix changes the framing or headline, then run the pass in
+   `../../references/linked-content.md`: from `refreshLinked` on the save result, and for the open notes on the
+   blurbs, also when `refreshLinked` is empty or the text needed no change.
 4. Apply the musts, shoulds **and** coulds you accept in **one** revision; a could never gets
    a revision of its own. Resolve them in that same `article_save update` with `resolves[]`.
    Then learn from the fixes (a writer personality loaded): `../../references/personality.md` §5 with this

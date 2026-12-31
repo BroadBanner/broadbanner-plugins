@@ -98,6 +98,11 @@ judging:
   returns `stale_revision`; rebuild the pack and re-read the changed paragraphs.
 - `paragraphs[]`: numbered blocks; `0` is the headline + dek. Use these numbers in notes
   and copy `articleQuote` from them.
+- **The article's own blurbs** come after the text: a paragraph with `platform` (and `platformFacts`: length, hashtags,
+  title against that platform's limits) is a post that goes out with the article. Read those with the "Each blurb" part
+  of `references/short-form.md` (`article` where it says `script`). `warnings` names the ones already posted: no notes there.
+  Follow-up sets 2 to 4 aren't in the pack, so aren't part of this check: say so if the user asks about them.
+- `blurbsVersion`: send it back on save as it is.
 - `voice` (the effective brand/series voice) and `roles` (the filing scope's Roles): the
   standard for the voice and fairness lenses.
 - `exemplars` (two or three): how this brand or series sounds at its best. Voice only;
@@ -154,6 +159,8 @@ the worst instance). Each:
 
 When unsure, choose the lower severity. Musts are rare: most solid drafts have zero or
 one. Aim for **3 to 12 notes**; a long list of coulds buries the notes that matter.
+A note on a blurb takes that blurb's own paragraph number, the same seven lenses and a fix that fits the platform; it goes to
+whoever writes the blurbs and holds back neither the fact-check nor publishing.
 A note about the whole piece (e.g. no nut graf) anchors to the paragraph where the fix
 belongs, quoting that paragraph's text. The server maps `lens` to a category; send
 `kind: "editorial"` and the editorial severities, not blocker/major/minor.
@@ -167,7 +174,7 @@ never resolve it, also when the words are gone. Leave it open and say so in the 
 
 ## Step 5 — Save
 
-`check({ action: "save", target: "article", articleId, kind: "editorial", revision, summary, model, findings, resolves, mode, runContext })`
+`check({ action: "save", target: "article", articleId, kind: "editorial", revision, blurbsVersion, summary, model, findings, resolves, mode, runContext })`
 
 - A **published** article with an unpublished update: the pack is of the update
   (`target.pendingVersion`); send it back as `pendingVersion` (filled in from this chat's pack).
@@ -182,7 +189,9 @@ never resolve it, also when the words are gone. Leave it open and say so in the 
   pack's paragraphs and save again. Never drop a real note to get past this.
 - `{ error: "stale_revision" }` → rebuild the pack, re-read the changed paragraphs, save
   against the new revision.
-- The response's editorial status is `done` (0 open musts) or `open_musts`.
+- `{ error: "blurbs_changed" }` → the blurbs were rewritten while you read: rebuild the pack, read them again, save.
+- The response's editorial status is `done` (0 open musts) or `open_musts`, for the
+  article's text; its `blurbs` counts the notes on the blurbs.
 
 ## Step 6 — Report
 
@@ -201,7 +210,8 @@ Link the article (`https://app.broadbanner.com/app/articles/` + the article's sl
 - The notes are in the portal's **Editorial** tab of the check panel, anchored to
   paragraphs.
 - **The order:** take the notes back to the **writer** chat (or edit in the portal) and
-  ask it to "address the editorial notes"; the writer resolves each one it fixes. Then
+  ask it to "address the editorial notes"; the writer resolves each one it fixes (a note on a blurb: the
+  researcher does, when personalities are on). Then
   run `/fact-check` in another **fresh** chat on the **final** revision, fix its findings,
   and publish. Editorial edits change the text, so a fact-check run before them goes
   stale; a later fact fix does **not** require another editorial pass.
