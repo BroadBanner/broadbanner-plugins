@@ -29,7 +29,7 @@ without asking what you meant.
   changes what they meant. Open that note's `note` and `suggestion` with "Member's account:" ("Member's account: ¶3
   changes what they meant") and quote only the piece. Nothing from the account that isn't already in the piece goes
   into the save; return one line for each difference, with what the account says.
-- **Never edit the piece.** Do not call `article_save update`, `article_save create_sourced` or any
+- **Never edit the piece.** Do not call `article_save` or any
   write other than saving the check and resolving notes. Fixes belong to the writer or the
   human. You only file notes.
 - **Never rule on facts.** Whether a claim is true, a quote accurate or a figure right is

@@ -389,7 +389,7 @@ You rarely pass anything yourself: with one personality loaded, the connector fi
 in who is acting and the revision you last read.
 
 - **Who is acting.** Writing saves (`article_save create`, `article_save update`, `article_save create_sourced`,
-  `news_save_content`, `news_manage_content` edit, `personality_memory` remember/forget,
+  `article_save fix_sources`, `news_save_content`, `news_manage_content` edit, `personality_memory` remember/forget,
   `persona_lessons` learn) take `actingPersona` (a loaded personality's id). Pass it
   only when **more than one** member is loaded in this chat; leave it out for the member's own
   edit. Name only a member that is loaded: otherwise the save may come back

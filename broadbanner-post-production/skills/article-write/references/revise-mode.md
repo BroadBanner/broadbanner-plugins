@@ -52,6 +52,14 @@ When the user asks to "address the fact-check" (or a draft has an open check):
      from when), also in the headline, scripts and blurbs. No room for the condition: say that there are conditions.
      When you fix a rule in one place, fix it everywhere the piece states it. Mark a finding that names several places fixed
      only when every one of them is.
+   - **A `[n]` that stands for the wrong source, or has none on record,** isn't a text fix, and `article_save update` can't
+     make it. `article({ action: "sources", articleId })` shows what each number stands for and lists `problems[]`. Find the
+     right story (`news_search_stories`; not stored yet → `news_capture_stories` or `news_primary_capture`), then
+     `article_save({ action: "fix_sources", articleId, citations: [{ ref, storyId }], revisionNote })` with only the
+     numbers that are wrong. Do it after the text revision of step 4, then resolve its finding with
+     `check({ action: "resolve", target: "article", articleId, revision, resolves: [{ findingId, status: "fixed", note }] })`.
+     Never pick a story you haven't read: it must support the sentence. No such tools in this session, or no story that
+     fits: leave the finding open and tell the user.
 3. **The attached social copy is the researcher's.** `article get` returns `socialCopy` (the
    Substack / Bluesky / Threads blurbs), written from the original draft, so a corrected claim
    often survives there. With personalities on, the writer doesn't send `socialCopy`: the fix flags
