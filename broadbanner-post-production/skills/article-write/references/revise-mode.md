@@ -83,7 +83,7 @@ When the user asks to "address the editorial notes" (or the editor's notes, by r
    voice. Never add a new fact to satisfy a note. Leave a "Flag for fact-check" note for
    the fact-check; don't change the fact here. If you disagree with a note, leave it and
    say why (the user can dismiss it in the portal).
-   **A note with `evidence.platform` is on the article's own blurbs**, not its text. With personalities on it is the
+   **A note or fact-check finding with `evidence.platform` is on the article's own blurbs**, not its text. With personalities on it is the
    researcher's: leave it out of your `resolves` (the server hands it back in `refused[]`, still open).
 3. Check the social copy as above if a fix changes the framing or headline, then run the pass in
    `../../references/linked-content.md`: from `refreshLinked` on the save result, and for the open notes on the

@@ -16,7 +16,8 @@ paragraph with `changed: true` with each other place that says the same: a wrong
 teleprompter often still stands in a blurb.
 `listedSources[]` is the Sources list the reader sees on the card. `ref` names the entry of
 `sources[]` with that page's text; `ref: null` means its text isn't on this card (never stored, or the story isn't
-attached), so open the page yourself. Whoever fixes the card stores the page and sends its address again. A library
+attached), so open the page yourself. If an entry of `sources[]` has the same address, it is an older copy of the same
+page without text, not another source. Whoever fixes the card stores the page and sends its address again. A library
 document has `ref: null` too: its text is in `references[]`. An
 entry of `sources[]` that no line points to isn't on the visible list: when the script relies on it, that is a
 finding (`context`, minor: "add <address> to the sources list"). A listed page about something else is one too.
@@ -47,7 +48,9 @@ The fresh-chat rule still applies if this chat wrote the text being checked.
 ## Queue mode (nightly or "check everything waiting")
 
 1. `check({ action: "queue", target: "article", limit: 5 })`: requested drafts first, then recent
-   drafts whose latest revision is unchecked.
+   drafts whose latest revision is unchecked, then articles marked `blurbsOnly: true`: their text is checked, their
+   own blurbs aren't. One ordinary check does it: the pack brings the blurbs, with the text as `context`. Published
+   articles can be among them.
 2. For each (at most 5 per run; the rest stay queued), run Step 0.5 with its
    `articleId` (each article may resolve a different brand's fact-checker), then Steps 1–5 with
    `mode: "requested"` if it has `checkRequestedAt`, else `"scheduled"`. Never skip the

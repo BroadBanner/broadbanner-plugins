@@ -132,6 +132,12 @@ judging:
   returns `stale_revision`; rebuild the pack and re-check the changed paragraphs.
 - `paragraphs[]`: numbered blocks; `0` is the headline + dek. Use these numbers in
   findings. `refs[]` are the `[n]` sources the paragraph cites; `links[]` are other links.
+- **The article's own blurbs** follow the text as paragraphs with `platform`, `hashtags[]` and `links[]`. They carry no
+  `[n]`: compare each claim with the article's own sentence **and** with that sentence's source. Look above all for a
+  dropped "only if", "unless" or "except", a bigger number, and an allegation that lost its attribution. Check that each
+  link opens what the blurb means. Paragraphs marked `context: true` were checked before and are there for this
+  comparison only: don't check them again, but file what you happen to see. `warnings` say why blurbs are missing
+  (they are about to be rewritten, or an update waits); that needs no finding.
 - `sources[]`: each cited story as numbered ¶ with `updatedSinceWrite`, `textExpired`,
   `correctionNote`, `articleType` (opinion!), `sourceScore`, `citedIn`. A PDF source's
   paragraphs carry `page`: check that any page the piece cites ("p. 14") matches.
@@ -227,6 +233,11 @@ choose the higher one for facts and the lower one for style.
 Do not file style nits unless the brand's standards call for them; the check is about
 truth and fairness.
 
+**A problem in a blurb** gets the blurb's own paragraph number, and its `articleQuote` comes from the blurb. When
+the blurb repeats what the article gets wrong, file it on the article's sentence too. When the blurb is right and the
+article is wrong, file it on the article's sentence only. Findings on blurbs don't change the article's verdict, but an open blocker or
+major holds back an agent's post of that blurb until it is fixed or the member decides.
+
 ## Step 3b — Rate the sources
 
 Read `../../references/personality.md` §4 once. Then, on the same evidence, judge the
@@ -259,7 +270,11 @@ summary as still open.
 ## Step 5 — Save
 
 `check({ action: "save", target: "article", articleId, revision, summary, stats, model, findings, resolves, mode,
-runContext, personality, sourceRatings, ledger })`
+runContext, personality, sourceRatings, ledger, blurbsVersion })`
+
+- `blurbsVersion`: the pack's own, which says which blurbs you read. The connector fills it in from this chat's latest
+  pack. Without it the text counts as checked and the blurbs don't.
+- `409 blurbs_changed`: a blurb you quoted was edited meanwhile. Rebuild the pack and read the blurbs again.
 
 - A **published** article with an unpublished update: the pack's `target.pendingVersion` is set
   and the pack is of the update's text. Send it back as `pendingVersion` (the connector fills it
@@ -312,7 +327,8 @@ lines below.
 one-line count of minors/nits. Link the article
 (`https://app.broadbanner.com/app/articles/` + the article's slug). Tell the user:
 
-- The findings are in the portal's **Fact-check** panel, anchored to paragraphs.
+- The findings are in the portal's **Fact-check** panel, anchored to paragraphs; one on a blurb also stands at that
+  blurb. Name blurb findings apart from the text's: they don't hold back publishing.
 - To fix: go back to the **writer** chat (or edit in the portal) and ask it to "address
   the fact-check findings"; the writer resolves each one it fixes. Then run
   `/fact-check` again here to confirm.

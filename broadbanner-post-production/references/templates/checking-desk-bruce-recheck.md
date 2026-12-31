@@ -22,7 +22,8 @@ The connector's `check` tool with the actions `pack`, `save`, `list`, `queue` an
 ## What to do
 
 1. `check { action: "queue", target: "article", kind: "fact", limit: 5 }`.
-2. Keep only drafts with `checkRequestedAt` **today** (local date). For each, `check { action: "list", target: "article", articleId, kind: "fact" }` and count the **revisions checked today**: the distinct `targetRevision` values among today's fact checks. Two saves on the same revision (a retry) are one check.
+2. Keep only drafts with `checkRequestedAt` **today** (local date), and articles marked `blurbsOnly: true`. For each, `check { action: "list", target: "article", articleId, kind: "fact" }` and count the **revisions checked today**: the distinct `targetRevision` values among today's fact checks. Two saves on the same revision (a retry) are one check.
+   - **marked `blurbsOnly: true`** (only its own blurbs changed since they were checked) → one check of the blurbs, whatever the count below, unless a check today already read them;
    - **no revision checked today** → the revised draft's first check tonight;
    - **one revision checked today** and the check is out of date because Ki revised after it (`nextStep.step` is `fact_check`) → one **delta re-check**, whatever the earlier findings' severity, so a fix never leaves the draft out of date until tomorrow;
    - **two revisions checked today**, or `nextStep.step` is `address_fact` (Ki left blocker/major findings open) → skip it; it waits for tomorrow. That's the "at most two fact-checks per article per night" rule.

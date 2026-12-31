@@ -34,7 +34,8 @@ Editorial notes rewrite text, so they run before the fact-check (order: editoria
 
 1. Call `check { action: "queue", target: "article", limit: 5 }`. **If the queue is empty, exit quietly** with one line ("No drafts awaiting a fact-check.") — the common case, not an error.
 2. **Hold Bruce while Mo's musts are open.** For each article, first `check { action: "list", target: "article", articleId, view: "open" }`. If `nextStep.step` is `address_editorial`, skip it with one line ("held for Ki: N open musts"): the draft is about to change, so a fact-check now would be wasted. Ki revises at 7:00 (`writing-desk-ki-revise`) and Bruce checks the revision at 8:00 (`checking-desk-bruce-recheck`) when those tasks are installed.
-3. For each remaining article, one at a time, follow the `fact-check` skill: build the pack (`check pack`), run all six passes, and save (`check save`) with `mode: "requested"` when it has `checkRequestedAt`, else `"scheduled"`, and `runContext: "subagent"`. Follow every evidence rule in the skill; on `bad_evidence`, fix the quotes and retry once; on `stale_revision`, rebuild and re-check once. One article's failure never stops the others.
+3. An article marked `blurbsOnly: true` has a checked text and only its own blurbs are waiting: check it like the others; the pack brings the blurbs and says what is `context`.
+   For each remaining article, one at a time, follow the `fact-check` skill: build the pack (`check pack`), run all six passes, and save (`check save`) with `mode: "requested"` when it has `checkRequestedAt`, else `"scheduled"`, and `runContext: "subagent"`. Follow every evidence rule in the skill; on `bad_evidence`, fix the quotes and retry once; on `stale_revision`, rebuild and re-check once. One article's failure never stops the others.
 4. **Bruce votes** (below) once the fact-check is saved.
 
 ### Votes on disputes (drafts written from a research lead)
