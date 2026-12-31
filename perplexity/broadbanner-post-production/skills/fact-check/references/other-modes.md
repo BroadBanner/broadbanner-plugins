@@ -9,6 +9,10 @@ script present a contested claim as settled?). Use `check({ action: "pack", targ
 (paragraph 0 = headline, then the teleprompter paragraphs, outline, key points and each
 blurb) and save with `check({ action: "save", target: "script", contentId, version: pack.target.version,
 … })`. Scripts carry no `[n]`, so every stored story is a source for every paragraph.
+`listedSources[]` is the Sources list the reader sees on the card. `ref` names the entry of
+`sources[]` with that page's text; `ref: null` means nobody stored it, so open the page yourself. An
+entry of `sources[]` that no line points to isn't on the visible list: when the script relies on it, that is a
+finding (`context`, minor: "add <address> to the sources list"). A listed page about something else is one too.
 The pack's `references[]` holds the library documents the script cites (sections' text,
 citation, page link): check every rule the script states against that text, and run
 `reference_verify_quote` with `articleId: contentId, articleKind: "news_content"` on every
