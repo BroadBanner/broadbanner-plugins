@@ -9,6 +9,11 @@ script present a contested claim as settled?). Use `check({ action: "pack", targ
 (paragraph 0 = headline, then the teleprompter paragraphs, outline, key points and each
 blurb) and save with `check({ action: "save", target: "script", contentId, version: pack.target.version,
 … })`. Scripts carry no `[n]`, so every stored story is a source for every paragraph.
+A blurb's `hashtags[]` and `links[]` go out with it: check that each tag fits what is said and each link opens the
+page the blurb means. **Any** changed word puts a script's check out of date, a fix for your own finding too, so a
+re-check gets the whole pack again. `sinceLastCheck.note` says what changed, also when only a source did. Compare every
+paragraph with `changed: true` with each other place that says the same: a wrong number corrected in the
+teleprompter often still stands in a blurb.
 `listedSources[]` is the Sources list the reader sees on the card. `ref` names the entry of
 `sources[]` with that page's text; `ref: null` means nobody stored it, so open the page yourself. An
 entry of `sources[]` that no line points to isn't on the visible list: when the script relies on it, that is a
