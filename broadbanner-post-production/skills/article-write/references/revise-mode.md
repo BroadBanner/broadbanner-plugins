@@ -50,7 +50,9 @@ When the user asks to "address the fact-check" (or a draft has an open check):
    - Never cut or weaken the member's own account only because it has no source.
    - **Keep a rule's conditions.** When you state a rule, order or law, keep every condition (only if, unless, except, who,
      from when), also in the headline, scripts and blurbs. No room for the condition: say that there are conditions.
-     When you fix a rule in one place, fix it everywhere the piece states it. Mark a finding that names several places fixed
+     **Keep a count's scope:** of whom, where, since when, and by whose count when that is disputed or the only
+     source. No room: leave the number out.
+     When you fix a rule or a count's scope in one place, fix it everywhere the piece states it. Mark a finding that names several places fixed
      only when every one of them is.
    - **A `[n]` that stands for the wrong source, or has none on record,** isn't a text fix, and `article_save update` can't
      make it. `article({ action: "sources", articleId })` shows what each number stands for and lists `problems[]`. Find the

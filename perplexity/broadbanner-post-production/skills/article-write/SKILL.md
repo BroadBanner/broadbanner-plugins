@@ -32,6 +32,8 @@ creator's edit-and-publish is the signal that improves the next draft.
   flagged for the user (see Step 4).
 - **Keep a rule's conditions.** When you state a rule, order or law, keep every condition (only if, unless, except, who,
   from when), also in the headline, scripts and blurbs. No room for the condition: say that there are conditions.
+  **Keep a count's scope:** of whom, where, since when, and by whose count when that is disputed or the only source.
+  No room: leave the number out.
 - **The member's own account is a source.** What the member typed or attached as their own account of events may be
   used without a citation, attributed to them.
   **A member's statement** is what the member themself did, saw, heard, felt or said at the time,

@@ -18,7 +18,7 @@ file says *how to judge*.
 | Verdict | Means | Typical severity |
 | --- | --- | --- |
 | supported | The cited ¶ says it, with the same certainty and scope | — |
-| partial | Overstated, a qualifier dropped ("up to", "alleged", "about"), wrong tense ("will" vs "proposed to"), a range made a point | major (minor if meaning barely changes). A dropped condition of a rule: "Rules, orders and laws" below decides |
+| partial | Overstated, a qualifier dropped ("up to", "alleged", "about"), wrong tense ("will" vs "proposed to"), a range made a point | major (minor if meaning barely changes). A dropped condition of a rule: "Rules, orders and laws" below decides. A count's dropped scope: "Counts keep their scope" below decides |
 | unsupported | The cited ¶ doesn't say it (the fact may be true elsewhere) | blocker if central, else major |
 | contradicted | A source in the pack says otherwise | blocker |
 | uncited | A factual claim with no citation and no link | major (blocker if central or about a named person) |
@@ -58,6 +58,28 @@ For each statement of what a rule, order, law, policy or ruling requires, allows
    lines, outline and key points). Its `suggestion` lists every place that needs the fix, each with its paragraph number
    and its present words. Not only in the note: a later check sees the suggestion, not the note. **Each blurb gets a
    finding of its own**, for articles and scripts alike: it is fixed and held on its own.
+
+### Counts keep their scope
+
+For each number of people, cases, deaths, dollars or events, take from the source: of whom, where or in whose hands,
+from when to when, and by whose count.
+
+1. **The test:** would a reader take the number for another or a larger group, place, period or source than the one that
+   was counted? Then the scope is missing. That the sentence is still true without it is no excuse: "two men have died"
+   is true, and says something else than "two men have died in ICE custody this year". It is `partial` and **major**,
+   never minor. Nobody would be misled → no finding, also when a detail is left out.
+2. **Where the scope may stand:**
+   - **Article text:** in the same paragraph or the one before. A number said again needs none when it plainly points
+     back ("the two men", "of the 1,200 arrested").
+   - **Script:** in a line the listener has just heard. The opening line can't lean on anything.
+   - **The headline, the dek, each heading, each key point and each blurb stand alone.** An outline line leans on the
+     script.
+3. **A re-check may hold a paragraph without the one before it.** Read the text around it (`article` `get`; for a held
+   update its `pending` text) before you file a missing scope.
+4. **A source that is loose itself** ("two men have died") gives a finding only when another source or the record has
+   the scope.
+5. **File it like a rule:** one finding for all places in the text, its `suggestion` naming every place with its paragraph
+   number and present words; each blurb a finding of its own (step 5 above).
 
 ### The member's own account
 
@@ -150,6 +172,8 @@ Write each as a `fairness` or `context` finding with evidence:
   unsourced.
 - **"Hasn't answered"**: when the piece says an institution hasn't answered a question, it also carries the defense that
   institution did state. Left out → same severities.
+- **What was found later**: an official finding about a named company or agency that the piece leaves out ("What was
+  found later" below).
 - **Missing context**: base rates, prior administrations doing the same, the time window
   chosen (cherry-picked start/end dates). Minor to major.
 - **Intent-attributing language**: "in a bid to", "secretly", "admitted", "slammed",
@@ -157,6 +181,31 @@ Write each as a `fairness` or `context` finding with evidence:
 
 Opposition findings are not "both sides" quotas. A well-sourced fact does not need a
 counter-quote; an argument does need its strongest rebuttal acknowledged.
+
+### What was found later
+
+For the companies, contractors and agencies **whose conduct the piece is about**, at most **three** in one check: the
+ones it leans on most. Not one that is only mentioned, and never a private person.
+
+1. **The store:** `news_search_stories` with the name and the conduct as `keywords` (`["ICE", "detention", "deaths"]`,
+   `match: "all"`) and `timeframe: "90d"`. The name alone when that finds nothing or the name is rare. More `totalMatches`
+   than stories returned: you haven't seen them all, so narrow it or raise `limit`. Read the headlines for audits,
+   inspector general reports, rulings, settlements, and the company's own answer.
+2. **The web:** one search for the name, the conduct and "audit", "inspector general" or "lawsuit"; one for the answer of
+   the company or agency. They carry what is older than 90 days. A search that fails means **not looked up**.
+3. **An official finding on the same kind of conduct**, also in another place or year, that bears on what the piece says
+   and that it leaves out is `context`: **major** when it changes what a reader concludes, else minor. Something
+   unrelated is no finding. An undecided lawsuit is at most minor, and attributed.
+4. **Store the page first** (`news_primary_capture` for an official document, else `news_capture_stories`) and cite
+   `{ storyId, paragraph, quote }`, so the writer can use it as a source. When that fails: `{ url, quote }`.
+
+**The summary opens with one line, in every check, also when nothing is new:** "Looked up: A (2026-12-31, nothing found), B (2026-12-31,
+audit filed). Not looked up: C (search failed), D (over the limit)." No such company or agency in the piece: "Looked up:
+none needed." First, because a long summary is cut.
+
+**A re-check** takes that line from the newest check (`check list`, `view: "all"`), carries it over whole, and looks up only
+a name that is new, whose search failed, or whose date is more than 30 days back. Never one that was over the limit. No
+such line in any check → look up now.
 
 ## Pass 6 — Ethics and legal
 

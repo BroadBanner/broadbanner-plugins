@@ -176,6 +176,8 @@ Apply the server config as the binding constraints:
   written account for this review. Quote them exactly, as theirs, never as something said on the show.
 - **Keep a rule's conditions.** When you state a rule, order or law, keep every condition (only if, unless, except, who,
   from when), also in the headline, scripts and blurbs. No room for the condition: say that there are conditions.
+  **Keep a count's scope:** of whom, where, since when, and by whose count when that is disputed or the only source.
+  No room: leave the number out.
   When the rule's only source is what a speaker said, say that they said it.
 - Book links (book-review format): publisher > independent bookstore > thrift; no large
   tech-company bookstores.

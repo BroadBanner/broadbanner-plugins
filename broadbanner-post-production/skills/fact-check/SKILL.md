@@ -127,7 +127,10 @@ instructions say `delta: true`. The same rule may stand unchanged elsewhere in t
 already be closed. Compare every restatement ("Rules, orders and laws" in `references/passes.md`); one that is still
 wrong is a new finding, unless an open one already names it, or the member accepted its risk or dismissed it (`list`
 shows the status and the note): then leave it, and name it in the summary. New evidence, or changed words in that
-place, makes it a new finding. For the rest of the piece the changed paragraphs are enough. (Articles only: a script's pack is always whole.)
+place, makes it a new finding. For the rest of the piece the changed paragraphs are enough.
+**The same goes for a count's scope** ("Counts keep their scope" there): pass `delta: false` when a finding about one is
+open or was closed since the last check, and compare every place that gives that count. A changed paragraph with a number
+in it is no reason by itself. (Articles only: a script's pack is always whole.)
 **Multi-part series:** pass `articleIds` (2–5 parts) to get `{ packs[] }`. Read every part
 first, then save one check per article, putting a cross-part problem on each part it
 affects. If a pack returns `orderWarning` (editorial
@@ -141,7 +144,7 @@ judging:
   findings. `refs[]` are the `[n]` sources the paragraph cites; `links[]` are other links.
 - **The article's own blurbs** follow the text as paragraphs with `platform`, `hashtags[]` and `links[]`. They carry no
   `[n]`: compare each claim with the article's own sentence **and** with that sentence's source. Look above all for a
-  dropped "only if", "unless" or "except", a bigger number, and an allegation that lost its attribution. Check that each
+  dropped "only if", "unless" or "except", a count's scope, a bigger number, and an allegation that lost its attribution. Check that each
   link opens what the blurb means. Paragraphs marked `context: true` were checked before and are there for this
   comparison only: don't check them again, but file what you happen to see. `warnings` say why blurbs are missing
   (they are about to be rewritten, or an update waits); that needs no finding.
@@ -188,7 +191,8 @@ Work paragraph by paragraph. Detailed criteria, severities and known traps are i
    (overstated, missing qualifier, wrong tense) · unsupported (the cite doesn't say it) ·
    contradicted · uncited. A claim attributed to an opinion source must be attributed as
    opinion in the text. **A statement of a rule, order or law** is compared with the rule's own sentence and every
-   condition in it: "Rules, orders and laws" in `references/passes.md`. What the member themself did, saw or felt has rules of its own: "The member's own
+   condition in it: "Rules, orders and laws" in `references/passes.md`. **A count** keeps its scope (of whom, where, since
+   when, by whose count): "Counts keep their scope" there. What the member themself did, saw or felt has rules of its own: "The member's own
    account" in `references/passes.md`.
 3. **Official record.** Re-derive key figures and document claims from the publisher, not
    the coverage: `article_media data_series` (bls, census, fec, fpds, worldbank, owid) and
@@ -200,6 +204,8 @@ Work paragraph by paragraph. Detailed criteria, severities and known traps are i
    the claim to the current text (`news_get_story`). Flag claims that rest on a changed
    or corrected paragraph.
 5. **Opposition.** Read the piece as its strongest critic would:
+   - What was found later about the companies or agencies it is about, at most three? "What was found later" in
+     `references/passes.md`.
    - What is the best counter-argument the piece omits? Search the other side's
      coverage (`news_search_stories`, `news_source_pack`) and cite what you find.
    - What missing context changes the meaning (time window, base rates, who else did it)?
@@ -217,8 +223,8 @@ tools where available, and cite URLs in `evidence.url`.
 
 ## Step 3 — Write the findings
 
-One finding per distinct problem (merge repeats of the same mistake; a rule's condition dropped in several places:
-`references/passes.md`, "Rules, orders and laws", step 5). Each:
+One finding per distinct problem (merge repeats of the same mistake; a rule's condition or a count's scope dropped in
+several places: `references/passes.md`, "Rules, orders and laws", step 5). Each:
 
 ```json
 { "category": "claim|quote|number|freshness|fairness|context|legal|style|structure",
@@ -312,7 +318,7 @@ runContext, personality, sourceRatings, ledger, blurbsVersion, sourcesKey })`
 - `personality`: the id `get_persona` / `writing_session` returned for this check (or the one your host's brief loaded);
   omit it when none was loaded. Never guess one.
 
-- `summary`: 2–4 sentences: what you checked and the headline problems.
+- `summary`: first the "Looked up: …" line ("What was found later" in `references/passes.md`), then 2–4 sentences: what you checked and the headline problems.
 - `stats`: `{ claims, supported, partial, unsupported, contradicted, uncited, quotes,
   quotesExact, figures, figuresVerified }`.
 - `mode`: `manual` (interactive), `requested` (portal request), `scheduled` (nightly).

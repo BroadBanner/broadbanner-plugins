@@ -32,7 +32,9 @@ under says to skip the refresh step, skip it and return the ids of the articles 
      the script's length, voice and story order. Never add a fact the article doesn't support.
    - **Keep a rule's conditions.** When you state a rule, order or law, keep every condition (only if, unless, except, who,
      from when), also in the headline, scripts and blurbs. No room for the condition: say that there are conditions.
-     When you fix a rule in one place, fix it everywhere the piece states it. Mark a finding that names several places fixed
+     **Keep a count's scope:** of whom, where, since when, and by whose count when that is disputed or the only
+     source. No room: leave the number out.
+     When you fix a rule or a count's scope in one place, fix it everywhere the piece states it. Mark a finding that names several places fixed
      only when every one of them is.
    - Nothing it says is affected: `news_manage_content { itemId, action: "edit", edits: {
      acknowledgeArticleChange: true } }`.
